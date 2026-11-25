@@ -431,6 +431,68 @@ const server = http.createServer(async (req, res) => {
         }
       }
 
+      // Priority 1c: If user declared KEPT_ORIGINAL (محتفظ بشقتي الأصلية)
+      if (user.swap_status === 'KEPT_ORIGINAL') {
+        const origApt = user.original_apartment_id ? db.getApartmentById(user.original_apartment_id) : null;
+        if (!origApt) {
+          return sendJson(res, 404, { success: false, message: "بيانات الشقة الأصلية غير مسجلة بالمنصة" });
+        }
+
+        const keptResult = {
+          id: user.id,
+          user_id: user.id,
+          full_name: user.full_name,
+          national_id: user.national_id,
+          phone: user.phone,
+          workplace: user.workplace,
+          swap_type: 'KEPT_ORIGINAL',
+          rank_achieved: 0,
+          cycle_id: null,
+          original_apartment_id: origApt.id,
+          assigned_apartment_id: origApt.id,
+
+          orig_code: origApt.code,
+          orig_district: origApt.district,
+          orig_neighborhood: origApt.neighborhood,
+          orig_building: origApt.building,
+          orig_bld: origApt.building,
+          orig_floor: origApt.floor,
+          orig_floor_label: origApt.floor_label,
+          orig_fl_label: origApt.floor_label,
+          orig_unit: origApt.unit_number,
+          orig_model: origApt.model,
+          orig_area: origApt.area,
+          orig_price: origApt.meter_price,
+          orig_total_price: origApt.total_price,
+          orig_nat_id: origApt.national_property_id,
+
+          assign_code: origApt.code,
+          assign_district: origApt.district,
+          assign_neighborhood: origApt.neighborhood,
+          assign_building: origApt.building,
+          assign_bld: origApt.building,
+          assign_floor: origApt.floor,
+          assign_floor_label: origApt.floor_label,
+          assign_fl_label: origApt.floor_label,
+          assign_unit: origApt.unit_number,
+          assign_model: origApt.model,
+          assign_area: origApt.area,
+          assign_price: origApt.meter_price,
+          assign_total_price: origApt.total_price,
+          assign_nat_id: origApt.national_property_id,
+
+          isKeptOriginal: true,
+          statusNotice: "🛡️ تم تسجيل وتأكيد رغبتك بالاحتفاظ بشقتك الأصلية بنسبة 100% دون أي مساس بها أو إدراجها في منظومة التبادل."
+        };
+
+        return sendJson(res, 200, {
+          success: true,
+          published: true,
+          isKeptOriginal: true,
+          result: keptResult
+        });
+      }
+
       // Priority 2: In Phase 1 or Phase 2 (Preferences collection), official lottery has NOT been drawn yet
       const systemPhase = db.getSetting("system_phase", "PHASE_1_DIRECT");
       if (systemPhase !== "PHASE_3_RESULTS") {
@@ -725,6 +787,16 @@ const server = http.createServer(async (req, res) => {
     }
 
     // 5g. Admin: List All Approved Direct Swaps
+    if (pathname === "/api/admin/near-misses" && method === "GET") {
+      try {
+        const engine = new HousingMatchingEngine();
+        const nearMisses = engine.findNearMissOpportunities(100);
+        return sendJson(res, 200, { success: true, ...nearMisses });
+      } catch (err) {
+        return sendJson(res, 500, { success: false, message: err.message });
+      }
+    }
+
     if (pathname === "/api/admin/direct-swaps" && method === "GET") {
       const swaps = db.getDirectSwaps();
       return sendJson(res, 200, { success: true, swaps });

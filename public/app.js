@@ -2479,6 +2479,7 @@ async function loadAdminData() {
   await loadAllRegisteredUsers();
   loadAdvancedAnalytics();
   loadDirectSwapsTable();
+  loadNearMissOpportunities();
 
   // Automatically load previously saved/committed matching run if available
   try {
@@ -4701,4 +4702,243 @@ function initHeaderCollapse() {
     if (arrow) arrow.textContent = "▲";
     if (txt) txt.textContent = "إخفاء العنوان";
   }
+}
+
+
+// ========================================================
+// NEAR-MISS CYCLES & GOLDEN SWAP OPPORTUNITIES (ADMIN)
+// ========================================================
+window.currentNearMissTab = 'mutual';
+window.nearMissData = null;
+
+async function loadNearMissOpportunities() {
+  const container = document.getElementById('near-miss-content-area');
+  if (!container) return;
+
+  container.innerHTML = '<div style="text-align: center; padding: 2rem; color: #6d28d9;">جاري استكشاف سلاسل التبادل الوشيكة وفرص التوفيق الذهبية... ⏳</div>';
+
+  try {
+    const res = await fetch('/api/admin/near-misses');
+    const data = await res.json();
+
+    if (!data.success) {
+      container.innerHTML = '<div style="text-align: center; color: #b91c1c; padding: 1.5rem;">عذراً، حدث خطأ: ' + (data.message || 'فشل الفحص') + '</div>';
+      return;
+    }
+
+    window.nearMissData = data;
+
+    const mCount = (data.summary && data.summary.mutualInPrefsCount) || 0;
+    const wCount = (data.summary && data.summary.threeWayNearMissesCount) || 0;
+    const rCount = (data.summary && data.summary.rank1DesiresCount) || 0;
+
+    const elM = document.getElementById('near-miss-mutual-count');
+    if (elM) elM.textContent = mCount;
+    const elW = document.getElementById('near-miss-3way-count');
+    if (elW) elW.textContent = wCount;
+    const elR = document.getElementById('near-miss-rank1-count');
+    if (elR) elR.textContent = rCount;
+    const bM = document.getElementById('near-badge-mutual');
+    if (bM) bM.textContent = mCount;
+    const bW = document.getElementById('near-badge-3way');
+    if (bW) bW.textContent = wCount;
+    const bR = document.getElementById('near-badge-rank1');
+    if (bR) bR.textContent = rCount;
+
+    renderNearMissContent();
+  } catch(err) {
+    container.innerHTML = '<div style="text-align: center; color: #b91c1c; padding: 1.5rem;">خطأ في الاتصال بالخادم: ' + err.message + '</div>';
+  }
+}
+
+function switchNearMissTab(tab) {
+  window.currentNearMissTab = tab;
+  const tabColors = { mutual: '#8b5cf6', '3way': '#3b82f6', rank1: '#eab308' };
+  const textColors = { mutual: '#6d28d9', '3way': '#1d4ed8', rank1: '#854d0e' };
+  ['mutual', '3way', 'rank1'].forEach(t => {
+    const btn = document.getElementById('near-tab-btn-' + t);
+    if (btn) {
+      if (t === tab) {
+        btn.style.background = tabColors[t];
+        btn.style.color = 'white';
+      } else {
+        btn.style.background = 'white';
+        btn.style.color = textColors[t];
+      }
+    }
+  });
+  renderNearMissContent();
+}
+
+function renderNearMissContent() {
+  const container = document.getElementById('near-miss-content-area');
+  if (!container || !window.nearMissData) return;
+
+  const data = window.nearMissData;
+  const tab = window.currentNearMissTab || 'mutual';
+
+  if (tab === 'mutual') {
+    const list = data.mutualInPrefs || [];
+    if (list.length === 0) {
+      container.innerHTML = '<div style="text-align:center;padding:2rem;color:#64748b;background:white;border-radius:8px;">لا توجد رغبات متبادلة مسجلة حالياً.</div>';
+      return;
+    }
+
+    let html = '<div style="background:#fdf4ff;border:1.5px solid #f0abfc;border-radius:8px;padding:0.85rem 1rem;margin-bottom:1rem;font-size:0.86rem;color:#86198f;line-height:1.5;">💡 <strong>ما هي هذه الفرص؟</strong> كل بطاقة أدناه تمثل موظفين وضع كلٌّ منهما شقة زميله ضمن رغباته العشرين. بمجرد تقديم أي من الرغبتين، يُقفل التبادل فوراً!</div>';
+    html += '<div style="display:grid;gap:1rem;">';
+
+    list.forEach(function(item, idx) {
+      const uA = item.userA;
+      const uB = item.userB;
+      const cleanPhoneA = (uA.phone || '').replace(/\D/g, '').replace(/^0/, '');
+      const cleanPhoneB = (uB.phone || '').replace(/\D/g, '').replace(/^0/, '');
+      const waTextA = encodeURIComponent('السلام عليكم أ/ ' + uA.name + '، بخصوص فرصة التوافق التبادلي على شقتك بالعاصمة الإدارية...');
+      const waTextB = encodeURIComponent('السلام عليكم أ/ ' + uB.name + '، بخصوص فرصة التوافق التبادلي على شقتك بالعاصمة الإدارية...');
+      const aptA = uA.apt || {};
+      const aptB = uB.apt || {};
+
+      html += '<div style="background:white;border:1.5px solid #d8b4fe;border-radius:10px;padding:1.1rem;box-shadow:0 2px 4px rgba(0,0,0,0.03);">';
+      html += '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #f3e8ff;padding-bottom:0.6rem;margin-bottom:0.85rem;flex-wrap:wrap;gap:0.5rem;">';
+      html += '<div style="font-weight:800;color:#6b21a8;font-size:0.95rem;">🌟 فرصة تبادل ذهبية #' + (idx+1) + ' <span style="background:#f3e8ff;color:#7e22ce;padding:2px 8px;border-radius:12px;font-size:0.76rem;font-weight:700;">مجموع الرتب: ' + item.combinedRank + '</span></div>';
+      html += '<button type="button" class="btn btn-primary btn-sm" onclick="prefillDirectSwapFromNearMiss('' + uA.national_id + '','' + uB.national_id + '')" style="font-size:0.78rem;padding:4px 12px;background:#9333ea;border-color:#9333ea;">🤝 تجهيز في التوافق المباشر ↗️</button>';
+      html += '</div>';
+      html += '<div class="grid-2" style="gap:1rem;margin-bottom:0.75rem;">';
+
+      // User A
+      html += '<div style="background:#faf5ff;border:1px solid #e9d5ff;border-radius:8px;padding:0.85rem;">';
+      html += '<div style="display:flex;justify-content:space-between;align-items:flex-start;">';
+      html += '<div><div style="font-weight:800;color:#581c87;font-size:0.92rem;">' + escapeHtml(uA.name) + '</div><div style="font-size:0.76rem;color:#6b21a8;margin-top:2px;">🏛️ ' + escapeHtml(uA.workplace || '') + '</div></div>';
+      html += '<span style="background:#dcfce7;color:#166534;font-weight:800;font-size:0.74rem;padding:2px 8px;border-radius:10px;white-space:nowrap;">اختار شقة ب بالرغبة #' + uA.rankForB + '</span>';
+      html += '</div>';
+      html += '<div style="margin-top:0.6rem;font-size:0.8rem;color:#374151;background:white;padding:5px 8px;border-radius:5px;border:1px solid #e5e7eb;">🏢 شقته: <strong>' + (aptA.district||'') + ' - م ' + (aptA.neighborhood||'') + ' - ع ' + (aptA.building||'') + ' - و ' + (aptA.unit||'') + ' (' + (aptA.floor||'') + ')</strong><div style="font-size:0.72rem;color:#6b7280;">' + (aptA.area||'') + ' م² | ' + (aptA.code||'') + '</div></div>';
+      html += '<div style="margin-top:0.5rem;display:flex;gap:0.4rem;"><a href="tel:' + uA.phone + '" class="btn-call" style="font-size:0.74rem;padding:3px 8px;">📞 ' + uA.phone + '</a><a href="https://wa.me/20' + cleanPhoneA + '?text=' + waTextA + '" target="_blank" class="btn-whatsapp" style="font-size:0.74rem;padding:3px 8px;">💬 واتساب</a></div>';
+      html += '</div>';
+
+      // User B
+      html += '<div style="background:#faf5ff;border:1px solid #e9d5ff;border-radius:8px;padding:0.85rem;">';
+      html += '<div style="display:flex;justify-content:space-between;align-items:flex-start;">';
+      html += '<div><div style="font-weight:800;color:#581c87;font-size:0.92rem;">' + escapeHtml(uB.name) + '</div><div style="font-size:0.76rem;color:#6b21a8;margin-top:2px;">🏛️ ' + escapeHtml(uB.workplace || '') + '</div></div>';
+      html += '<span style="background:#dcfce7;color:#166534;font-weight:800;font-size:0.74rem;padding:2px 8px;border-radius:10px;white-space:nowrap;">اختار شقة أ بالرغبة #' + uB.rankForA + '</span>';
+      html += '</div>';
+      html += '<div style="margin-top:0.6rem;font-size:0.8rem;color:#374151;background:white;padding:5px 8px;border-radius:5px;border:1px solid #e5e7eb;">🏢 شقته: <strong>' + (aptB.district||'') + ' - م ' + (aptB.neighborhood||'') + ' - ع ' + (aptB.building||'') + ' - و ' + (aptB.unit||'') + ' (' + (aptB.floor||'') + ')</strong><div style="font-size:0.72rem;color:#6b7280;">' + (aptB.area||'') + ' م² | ' + (aptB.code||'') + '</div></div>';
+      html += '<div style="margin-top:0.5rem;display:flex;gap:0.4rem;"><a href="tel:' + uB.phone + '" class="btn-call" style="font-size:0.74rem;padding:3px 8px;">📞 ' + uB.phone + '</a><a href="https://wa.me/20' + cleanPhoneB + '?text=' + waTextB + '" target="_blank" class="btn-whatsapp" style="font-size:0.74rem;padding:3px 8px;">💬 واتساب</a></div>';
+      html += '</div>';
+
+      html += '</div>';
+      html += '<div style="font-size:0.8rem;color:#4c1d95;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:5px;padding:5px 10px;">📢 <strong>توصية:</strong> ' + escapeHtml(item.recommendation) + '</div>';
+      html += '</div>';
+    });
+
+    html += '</div>';
+    container.innerHTML = html;
+
+  } else if (tab === '3way') {
+    const list = data.threeWayNearMisses || [];
+    if (list.length === 0) {
+      container.innerHTML = '<div style="text-align:center;padding:2rem;color:#64748b;background:white;border-radius:8px;">لا توجد سلاسل ثلاثية وشيكة حالياً.</div>';
+      return;
+    }
+
+    let html = '<div style="background:#eff6ff;border:1.5px solid #bfdbfe;border-radius:8px;padding:0.85rem 1rem;margin-bottom:1rem;font-size:0.86rem;color:#1e40af;line-height:1.5;">🔄 <strong>السلاسل الثلاثية الوشيكة:</strong> كل سلسلة تحتاج خطوة واحدة فقط - أن يضيف الموظف (ج) شقة الموظف (أ) ليقفل الدورة ويحصل الثلاثة على شققهم!</div>';
+    html += '<div style="display:grid;gap:1rem;">';
+
+    list.forEach(function(item, idx) {
+      const uC = item.bottleneckUserC || {};
+      const missing = item.missingApartment || {};
+      const cleanPhoneC = (uC.phone || '').replace(/\D/g, '').replace(/^0/, '');
+      const waText = encodeURIComponent('السلام عليكم أ/ ' + (uC.name||'') + '، هناك سلسلة تبادل ثلاثية مكتملة بانتظارك! تحتاج فقط إضافة شقة الزميل ' + (missing.ownerName||'') + ' لقائمة رغباتك لتُقفل الدورة وتحصل على شقتك الجديدة فوراً...');
+
+      html += '<div style="background:white;border:1.5px solid #93c5fd;border-radius:10px;padding:1.1rem;box-shadow:0 2px 4px rgba(0,0,0,0.03);">';
+      html += '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #dbeafe;padding-bottom:0.6rem;margin-bottom:0.85rem;flex-wrap:wrap;gap:0.5rem;">';
+      html += '<div style="font-weight:800;color:#1e40af;font-size:0.92rem;">🔄 سلسلة ثلاثية وشيكة #' + (idx+1) + ' <span style="background:#dbeafe;color:#1e40af;padding:2px 8px;border-radius:12px;font-size:0.74rem;font-weight:700;">ضلع واحد متبقي</span></div>';
+      html += '<div style="font-size:0.76rem;background:#fee2e2;color:#991b1b;padding:3px 10px;border-radius:12px;font-weight:800;">🔑 مفتاح الإغلاق: ' + escapeHtml(uC.name||'') + '</div>';
+      html += '</div>';
+
+      // Chain visualizer
+      html += '<div style="display:flex;align-items:center;justify-content:space-around;background:#f8fafc;border:1px dashed #94a3b8;border-radius:8px;padding:0.75rem;margin-bottom:0.9rem;flex-wrap:wrap;gap:0.5rem;text-align:center;">';
+      html += '<div style="padding:4px 10px;background:white;border-radius:6px;border:1px solid #cbd5e1;"><div style="font-weight:800;color:#1e3a8a;font-size:0.82rem;">1️⃣ ' + escapeHtml((item.userA||{}).name||'') + '</div><div style="font-size:0.7rem;color:#16a34a;">يريد شقة (2) برغبة #' + ((item.userA||{}).rankForB||'') + ' ✔️</div></div>';
+      html += '<div style="font-size:1.2rem;color:#3b82f6;">⬅️</div>';
+      html += '<div style="padding:4px 10px;background:white;border-radius:6px;border:1px solid #cbd5e1;"><div style="font-weight:800;color:#1e3a8a;font-size:0.82rem;">2️⃣ ' + escapeHtml((item.userB||{}).name||'') + '</div><div style="font-size:0.7rem;color:#16a34a;">يريد شقة (3) برغبة #' + ((item.userB||{}).rankForC||'') + ' ✔️</div></div>';
+      html += '<div style="font-size:1.2rem;color:#dc2626;">⬅️</div>';
+      html += '<div style="padding:4px 10px;background:#fef2f2;border-radius:6px;border:1.5px solid #f87171;"><div style="font-weight:800;color:#991b1b;font-size:0.82rem;">3️⃣ ' + escapeHtml(uC.name||'') + ' (العقبة)</div><div style="font-size:0.7rem;color:#dc2626;font-weight:700;">يحتاج فقط إضافة شقة (1) ⏳</div></div>';
+      html += '</div>';
+
+      // Missing link
+      html += '<div style="background:#fffbeb;border:1.5px solid #fde68a;border-radius:8px;padding:0.85rem;margin-bottom:0.75rem;">';
+      html += '<div style="font-weight:800;color:#92400e;font-size:0.86rem;margin-bottom:4px;">🏢 الشقة المطلوبة لإغلاق الدورة (شقة ' + escapeHtml(missing.ownerName||'') + '):</div>';
+      html += '<div style="font-size:0.83rem;color:#78350f;"><strong>' + (missing.district||'') + ' - م ' + (missing.neighborhood||'') + ' - ع ' + (missing.building||'') + ' - و ' + (missing.unit||'') + ' (' + (missing.floor||'') + ')</strong> | ' + (missing.area||'') + ' م² | كود: ' + (missing.code||'') + '</div>';
+      html += '<div style="margin-top:0.5rem;display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">';
+      html += '<span style="font-size:0.8rem;color:#92400e;">للتواصل مع الزميل (' + escapeHtml(uC.name||'') + ' - ' + escapeHtml(uC.workplace||'') + '):</span>';
+      html += '<div style="display:flex;gap:0.4rem;"><a href="tel:' + (uC.phone||'') + '" class="btn-call" style="font-size:0.74rem;padding:3px 8px;">📞 ' + (uC.phone||'') + '</a><a href="https://wa.me/20' + cleanPhoneC + '?text=' + waText + '" target="_blank" class="btn-whatsapp" style="font-size:0.74rem;padding:3px 8px;">💬 إرسال عرض الإغلاق</a></div>';
+      html += '</div></div>';
+
+      html += '<div style="font-size:0.8rem;color:#1e3a8a;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:5px;padding:5px 10px;">💡 <strong>النتيجة عند الإغلاق:</strong> يفوز ' + escapeHtml((item.userA||{}).name||'') + ' بشقة ' + escapeHtml((item.userB||{}).name||'') + '، ويفوز ' + escapeHtml((item.userB||{}).name||'') + ' بشقة ' + escapeHtml(uC.name||'') + '، ويفوز ' + escapeHtml(uC.name||'') + ' بشقة ' + escapeHtml((item.userA||{}).name||'') + '!</div>';
+      html += '</div>';
+    });
+
+    html += '</div>';
+    container.innerHTML = html;
+
+  } else if (tab === 'rank1') {
+    const list = data.rank1Desires || [];
+    if (list.length === 0) {
+      container.innerHTML = '<div style="text-align:center;padding:2rem;color:#64748b;background:white;border-radius:8px;">لا توجد رغبات أولى أحادية مسجلة حالياً.</div>';
+      return;
+    }
+
+    let html = '<div style="background:#fffbeb;border:1.5px solid #fde68a;border-radius:8px;padding:0.85rem 1rem;margin-bottom:1rem;font-size:0.86rem;color:#92400e;line-height:1.5;">🎯 <strong>الرغبات الأولى المباشرة:</strong> موظفون اختاروا شقة زميل بعينه كأول رغبة، لكن الزميل لم يرد بعد. إبلاغ الزميل المستهدف قد يُقفل تبادلاً ثنائياً فورياً!</div>';
+    html += '<div style="display:grid;gap:1rem;">';
+
+    list.forEach(function(item, idx) {
+      const p = item.proposer || {};
+      const t = item.targetColleague || {};
+      const cleanPhoneT = (t.phone || '').replace(/\D/g, '').replace(/^0/, '');
+      const waText = encodeURIComponent('السلام عليكم أ/ ' + (t.name||'') + '، قام الزميل ' + (p.name||'') + ' باختيار شقتك كرغبة أولى (#1) ويرغب في التبادل. يمكن الاطلاع على شقته المعروضة بالمنظومة...');
+      const aptP = p.apt || {};
+      const aptT = t.apt || {};
+
+      html += '<div style="background:white;border:1.5px solid #fde047;border-radius:10px;padding:1.1rem;box-shadow:0 2px 4px rgba(0,0,0,0.03);">';
+      html += '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #fef08a;padding-bottom:0.6rem;margin-bottom:0.85rem;flex-wrap:wrap;gap:0.5rem;">';
+      html += '<div style="font-weight:800;color:#854d0e;font-size:0.92rem;">🎯 رغبة أولى مباشرة #' + (idx+1) + (item.matchesCriteria ? ' <span style="background:#dcfce7;color:#166534;font-size:0.72rem;font-weight:700;padding:2px 8px;border-radius:10px;">✔️ تطابق الحي</span>' : '') + '</div>';
+      html += '<button type="button" class="btn btn-outline btn-sm" onclick="prefillDirectSwapFromNearMiss('' + (p.national_id||'') + '','' + (t.national_id||'') + '')" style="font-size:0.76rem;padding:3px 10px;">🤝 فتح في التوافق المباشر</button>';
+      html += '</div>';
+      html += '<div class="grid-2" style="gap:1rem;margin-bottom:0.75rem;">';
+      
+      // Proposer
+      html += '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:0.85rem;">';
+      html += '<div style="font-weight:800;color:#1e3a8a;font-size:0.86rem;">👤 المتقدم بالرغبة الأولى:</div>';
+      html += '<div style="font-weight:700;color:#0f172a;margin-top:2px;">' + escapeHtml(p.name||'') + '</div>';
+      html += '<div style="font-size:0.76rem;color:#64748b;">🏛️ ' + escapeHtml(p.workplace||'') + '</div>';
+      html += '<div style="font-size:0.8rem;color:#1e3a8a;margin-top:4px;background:white;padding:4px 8px;border-radius:4px;border:1px solid #e2e8f0;">🏢 شقته المعروضة: <strong>' + (aptP.district||'') + ' - م ' + (aptP.neighborhood||'') + ' - ع ' + (aptP.building||'') + ' - و ' + (aptP.unit||'') + ' (' + (aptP.floor||'') + ')</strong> <span style="font-size:0.72rem;">(' + (aptP.area||'') + ' م²)</span></div>';
+      html += '</div>';
+
+      // Target
+      html += '<div style="background:#fefce8;border:1px solid #fef08a;border-radius:8px;padding:0.85rem;">';
+      html += '<div style="font-weight:800;color:#854d0e;font-size:0.86rem;">🎯 الزميل صاحب الشقة المطلوبة:</div>';
+      html += '<div style="font-weight:700;color:#0f172a;margin-top:2px;">' + escapeHtml(t.name||'') + '</div>';
+      html += '<div style="font-size:0.76rem;color:#64748b;">🏛️ ' + escapeHtml(t.workplace||'') + '</div>';
+      html += '<div style="font-size:0.8rem;color:#854d0e;margin-top:4px;background:white;padding:4px 8px;border-radius:4px;border:1px solid #fef08a;">🏢 شقته المطلوبة: <strong>' + (aptT.district||'') + ' - م ' + (aptT.neighborhood||'') + ' - ع ' + (aptT.building||'') + ' - و ' + (aptT.unit||'') + ' (' + (aptT.floor||'') + ')</strong> <span style="font-size:0.72rem;">(' + (aptT.area||'') + ' م²)</span></div>';
+      html += '<div style="margin-top:0.5rem;display:flex;gap:0.4rem;"><a href="tel:' + (t.phone||'') + '" class="btn-call" style="font-size:0.74rem;padding:3px 8px;">📞 ' + (t.phone||'') + '</a><a href="https://wa.me/20' + cleanPhoneT + '?text=' + waText + '" target="_blank" class="btn-whatsapp" style="font-size:0.74rem;padding:3px 8px;">💬 إرسال العرض عبر واتساب</a></div>';
+      html += '</div>';
+
+      html += '</div></div>';
+    });
+
+    html += '</div>';
+    container.innerHTML = html;
+  }
+}
+
+function prefillDirectSwapFromNearMiss(nid1, nid2) {
+  const q1 = document.getElementById('admin-swap-q1');
+  const q2 = document.getElementById('admin-swap-q2');
+  if (q1) q1.value = nid1;
+  if (q2) q2.value = nid2;
+  if (typeof lookupDirectSwapParty === 'function') {
+    lookupDirectSwapParty(1);
+    lookupDirectSwapParty(2);
+  }
+  const card = document.getElementById('admin-swap-preview-1');
+  if (card) card.scrollIntoView({ behavior: 'smooth' });
+  showToast('تم نقل بيانات الطرفين إلى وحدة اعتماد التوافق الودي المباشر بنجاح', 'info');
 }
