@@ -4755,24 +4755,37 @@ function switchNearMissTab(tab) {
   window.currentNearMissTab = tab;
   const tabColors = { mutual: '#8b5cf6', '3way': '#3b82f6', rank1: '#eab308' };
   const textColors = { mutual: '#6d28d9', '3way': '#1d4ed8', rank1: '#854d0e' };
-  ['mutual', '3way', 'rank1'].forEach(t => {
+  ['mutual', '3way', 'rank1'].forEach(function(t) {
     const btn = document.getElementById('near-tab-btn-' + t);
     if (btn) {
       if (t === tab) {
         btn.style.background = tabColors[t];
         btn.style.color = 'white';
+        btn.style.borderColor = tabColors[t];
+        btn.style.fontWeight = '800';
       } else {
         btn.style.background = 'white';
         btn.style.color = textColors[t];
+        btn.style.borderColor = tabColors[t];
+        btn.style.fontWeight = '700';
       }
     }
   });
-  renderNearMissContent();
+  // If data not yet loaded, load it first then render
+  if (!window.nearMissData) {
+    loadNearMissOpportunities();
+  } else {
+    renderNearMissContent();
+  }
 }
 
 function renderNearMissContent() {
   const container = document.getElementById('near-miss-content-area');
-  if (!container || !window.nearMissData) return;
+  if (!container) return;
+  if (!window.nearMissData) {
+    container.innerHTML = '<div style="text-align:center;padding:2rem;color:#6d28d9;">جاري تحميل البيانات... ⏳ يرجى الضغط على زر (فحص وتحديث الفرص) أولاً.</div>';
+    return;
+  }
 
   const data = window.nearMissData;
   const tab = window.currentNearMissTab || 'mutual';
