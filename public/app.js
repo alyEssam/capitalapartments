@@ -4813,7 +4813,7 @@ function renderNearMissContent() {
       html += '<div style="background:white;border:1.5px solid #d8b4fe;border-radius:10px;padding:1.1rem;box-shadow:0 2px 4px rgba(0,0,0,0.03);">';
       html += '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #f3e8ff;padding-bottom:0.6rem;margin-bottom:0.85rem;flex-wrap:wrap;gap:0.5rem;">';
       html += '<div style="font-weight:800;color:#6b21a8;font-size:0.95rem;">🌟 فرصة تبادل ذهبية #' + (idx+1) + ' <span style="background:#f3e8ff;color:#7e22ce;padding:2px 8px;border-radius:12px;font-size:0.76rem;font-weight:700;">مجموع الرتب: ' + item.combinedRank + '</span></div>';
-      html += '<button type="button" class="btn btn-primary btn-sm" onclick="prefillDirectSwapFromNearMiss('' + uA.national_id + '','' + uB.national_id + '')" style="font-size:0.78rem;padding:4px 12px;background:#9333ea;border-color:#9333ea;">🤝 تجهيز في التوافق المباشر ↗️</button>';
+      html += '<button type="button" class="btn btn-primary btn-sm" onclick="prefillDirectSwapFromNearMiss(\x27' + uA.national_id + '\x27,\x27' + uB.national_id + '\x27)" style="font-size:0.78rem;padding:4px 12px;background:#9333ea;border-color:#9333ea;">🤝 تجهيز في التوافق المباشر ↗️</button>';
       html += '</div>';
       html += '<div class="grid-2" style="gap:1rem;margin-bottom:0.75rem;">';
 
@@ -4913,7 +4913,7 @@ function renderNearMissContent() {
       html += '<div style="background:white;border:1.5px solid #fde047;border-radius:10px;padding:1.1rem;box-shadow:0 2px 4px rgba(0,0,0,0.03);">';
       html += '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #fef08a;padding-bottom:0.6rem;margin-bottom:0.85rem;flex-wrap:wrap;gap:0.5rem;">';
       html += '<div style="font-weight:800;color:#854d0e;font-size:0.92rem;">🎯 رغبة أولى مباشرة #' + (idx+1) + (item.matchesCriteria ? ' <span style="background:#dcfce7;color:#166534;font-size:0.72rem;font-weight:700;padding:2px 8px;border-radius:10px;">✔️ تطابق الحي</span>' : '') + '</div>';
-      html += '<button type="button" class="btn btn-outline btn-sm" onclick="prefillDirectSwapFromNearMiss('' + (p.national_id||'') + '','' + (t.national_id||'') + '')" style="font-size:0.76rem;padding:3px 10px;">🤝 فتح في التوافق المباشر</button>';
+      html += '<button type="button" class="btn btn-outline btn-sm" onclick="prefillDirectSwapFromNearMiss(\x27' + (p.national_id||'') + '\x27,\x27' + (t.national_id||'') + '\x27)" style="font-size:0.76rem;padding:3px 10px;">🤝 فتح في التوافق المباشر</button>';
       html += '</div>';
       html += '<div class="grid-2" style="gap:1rem;margin-bottom:0.75rem;">';
       
