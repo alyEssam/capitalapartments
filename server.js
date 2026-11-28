@@ -17,7 +17,8 @@ const MIME_TYPES = {
   ".png": "image/png",
   ".jpg": "image/jpeg",
   ".svg": "image/svg+xml",
-  ".ico": "image/x-icon"
+  ".ico": "image/x-icon",
+  ".pdf": "application/pdf"
 };
 
 function sendJson(res, statusCode, data) {
@@ -66,6 +67,57 @@ const server = http.createServer(async (req, res) => {
 
   try {
     // 1. Get all apartments with demand count and owner info
+    // Lottery Results (993 winners cross-referenced with registered apartments)
+    if (pathname === "/api/lottery-results" && method === "GET") {
+      try {
+        const lotteryPath = path.join(__dirname, "data", "lottery_results.json");
+        if (!fs.existsSync(lotteryPath)) {
+          return sendJson(res, 404, { success: false, message: "ملف نتائج القرعة غير موجود" });
+        }
+        const rawRecords = JSON.parse(fs.readFileSync(lotteryPath, "utf8"));
+
+        const regRows = db.db.prepare(`
+          SELECT a.national_property_id, a.district, a.neighborhood, a.building, a.unit_number,
+                 u.id as user_id, u.full_name as reg_name, u.swap_status
+          FROM apartments a
+          JOIN users u ON a.original_owner_id = u.id
+        `).all();
+
+        const byPropId = new Map();
+        const byUnitKey = new Map();
+        for (const r of regRows) {
+          if (r.national_property_id) byPropId.set(String(r.national_property_id).trim(), r);
+          const uKey = `${r.district}|${r.neighborhood}|${r.building}|${r.unit_number}`.toUpperCase();
+          byUnitKey.set(uKey, r);
+        }
+
+        let registeredCount = 0;
+        const records = rawRecords.map(item => {
+          const propKey = String(item.national_property_id || "").trim();
+          const unitKey = `${item.district}|${item.neighborhood}|${item.building}|${item.unit}`.toUpperCase();
+          const match = byPropId.get(propKey) || byUnitKey.get(unitKey) || null;
+          const isRegistered = Boolean(match);
+          if (isRegistered) registeredCount++;
+          return {
+            ...item,
+            isRegistered,
+            swapStatus: match ? match.swap_status : null,
+            registeredName: match ? match.reg_name : null
+          };
+        });
+
+        return sendJson(res, 200, {
+          success: true,
+          total: records.length,
+          registeredCount,
+          unregisteredCount: records.length - registeredCount,
+          records
+        });
+      } catch (err) {
+        return sendJson(res, 500, { success: false, message: err.message });
+      }
+    }
+
     if (pathname === "/api/apartments" && method === "GET") {
       const apts = db.getAllApartments();
       return sendJson(res, 200, { success: true, apartments: apts });

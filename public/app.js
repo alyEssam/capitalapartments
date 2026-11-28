@@ -218,6 +218,7 @@ function initTabs() {
       document.querySelectorAll(".tab-pane").forEach(pane => pane.classList.remove("active"));
       document.getElementById(targetTab).classList.add("active");
       if (targetTab === "tab-catalog") renderCatalog();
+      if (targetTab === "tab-lottery") loadLotteryResults();
       if (targetTab === "tab-analytics") loadAdvancedAnalytics();
       if (targetTab === "tab-admin" && state.adminLoggedIn) loadAdminData();
     });
@@ -5045,4 +5046,136 @@ function movePrefHoverCard(event) {
 function hidePrefHoverCard() {
   const tooltip = document.getElementById('pref-hover-tooltip');
   if (tooltip) tooltip.style.display = 'none';
+}
+
+
+// ========================================================
+// R5 PLANS MODAL & LOTTERY RESULTS TAB
+// ========================================================
+function openR5PlansModal() {
+  const modal = document.getElementById('r5-plans-modal');
+  const iframe = document.getElementById('r5-plans-iframe');
+  if (!modal) return;
+  if (iframe && !iframe.getAttribute('src')) {
+    iframe.setAttribute('src', '/docs/r5-plans.pdf');
+  }
+  modal.style.display = 'flex';
+}
+
+function closeR5PlansModal() {
+  const modal = document.getElementById('r5-plans-modal');
+  if (modal) modal.style.display = 'none';
+}
+
+window.lotteryResultsData = null;
+window.currentLotteryFilter = 'all';
+
+async function loadLotteryResults(force = false) {
+  const tbody = document.getElementById('lottery-tbody');
+  if (!tbody) return;
+  if (window.lotteryResultsData && !force) {
+    renderLotteryTable();
+    return;
+  }
+
+  tbody.innerHTML = '<tr><td colspan="11" style="text-align: center; padding: 2rem; color: var(--text-muted);">جاري تحميل نتائج القرعة ومطابقتها مع المسجلين... ⏳</td></tr>';
+
+  try {
+    const res = await fetch('/api/lottery-results');
+    const data = await res.json();
+    if (!data.success) {
+      tbody.innerHTML = '<tr><td colspan="11" style="text-align: center; padding: 2rem; color: #b91c1c;">تعذر تحميل نتائج القرعة</td></tr>';
+      return;
+    }
+    window.lotteryResultsData = data.records || [];
+    const elTotal = document.getElementById('lottery-kpi-total');
+    const elReg = document.getElementById('lottery-kpi-registered');
+    const elUnreg = document.getElementById('lottery-kpi-unregistered');
+    if (elTotal) elTotal.textContent = data.total || 0;
+    if (elReg) elReg.textContent = data.registeredCount || 0;
+    if (elUnreg) elUnreg.textContent = data.unregisteredCount || 0;
+
+    renderLotteryTable();
+  } catch (err) {
+    tbody.innerHTML = '<tr><td colspan="11" style="text-align: center; padding: 2rem; color: #b91c1c;">خطأ في الاتصال بالخادم</td></tr>';
+  }
+}
+
+function setLotteryFilter(filter, btnEl) {
+  window.currentLotteryFilter = filter;
+  const container = document.getElementById('lottery-filter-pills');
+  if (container) {
+    container.querySelectorAll('button').forEach(function(b) { b.classList.remove('active-filter'); });
+  }
+  if (btnEl) btnEl.classList.add('active-filter');
+  renderLotteryTable();
+}
+
+function renderLotteryTable() {
+  const tbody = document.getElementById('lottery-tbody');
+  const countInfo = document.getElementById('lottery-results-count-info');
+  if (!tbody || !window.lotteryResultsData) return;
+
+  const q = (document.getElementById('lottery-search-input')?.value || '').trim().toLowerCase();
+  const filter = window.currentLotteryFilter || 'all';
+
+  const filtered = window.lotteryResultsData.filter(function(r) {
+    if (filter === 'registered' && !r.isRegistered) return false;
+    if (filter === 'unregistered' && r.isRegistered) return false;
+    if (filter === 'R3' && r.district !== 'R3') return false;
+    if (filter === 'R5' && r.district !== 'R5') return false;
+
+    if (q) {
+      const hay = [
+        r.name, r.district, r.neighborhood, r.building, r.unit,
+        r.model, r.floor, r.area, r.national_property_id,
+        'مجاورة ' + r.neighborhood, 'مبنى ' + r.building, 'شقة ' + r.unit
+      ].join(' ').toLowerCase();
+      return hay.includes(q);
+    }
+    return true;
+  });
+
+  if (countInfo) {
+    countInfo.textContent = 'عرض ' + filtered.length + ' نتيجة من إجمالي ' + window.lotteryResultsData.length;
+  }
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="11" style="text-align: center; padding: 2rem; color: var(--text-muted);">لا توجد نتائج مطابقة لبحثك.</td></tr>';
+    return;
+  }
+
+  const statusLabels = {
+    'WANTS_SWAP': 'راغب في التبديل',
+    'AGREED_DIRECT': 'توافق ودي',
+    'KEPT_ORIGINAL': 'محتفظ بالشقة'
+  };
+
+  const rowsHtml = filtered.map(function(r) {
+    const distBadge = r.district === 'R3'
+      ? '<span class="badge-r3" style="font-size:0.7rem;padding:1px 6px;">R3</span>'
+      : '<span class="badge-r5" style="font-size:0.7rem;padding:1px 6px;">R5</span>';
+    const floorText = (r.floor === '0' || r.floor === 0) ? 'الأرضي' : ('الدور ' + r.floor);
+
+    const regBadge = r.isRegistered
+      ? '<span style="background:#dcfce7;color:#166534;border:1px solid #86efac;padding:2px 8px;border-radius:12px;font-weight:800;font-size:0.74rem;display:inline-block;white-space:nowrap;">✅ مسجل (' + (statusLabels[r.swapStatus] || 'مسجل') + ')</span>'
+      : '<span style="background:#f1f5f9;color:#64748b;border:1px solid #cbd5e1;padding:2px 8px;border-radius:12px;font-weight:700;font-size:0.74rem;display:inline-block;white-space:nowrap;">⏳ لم يسجل بعد</span>';
+
+    const rowBg = r.isRegistered ? 'background:#f0fdf4;' : '';
+    return '<tr style="border-bottom:1px solid #e2e8f0;' + rowBg + '">' +
+      '<td style="padding:0.45rem 0.5rem;text-align:center;color:#64748b;font-weight:700;">' + escapeHtml(r.seq || '') + '</td>' +
+      '<td style="padding:0.45rem;font-weight:700;color:#0f172a;">' + escapeHtml(r.name || '') + '</td>' +
+      '<td style="padding:0.45rem;text-align:center;">' + distBadge + '</td>' +
+      '<td style="padding:0.45rem;text-align:center;font-weight:700;">' + escapeHtml(r.neighborhood || '') + '</td>' +
+      '<td style="padding:0.45rem;text-align:center;font-weight:700;color:#1e3a8a;">' + escapeHtml(r.building || '') + '</td>' +
+      '<td style="padding:0.45rem;text-align:center;font-weight:800;color:#1d4ed8;">' + escapeHtml(r.unit || '') + '</td>' +
+      '<td style="padding:0.45rem;text-align:center;">' + escapeHtml(floorText) + '</td>' +
+      '<td style="padding:0.45rem;text-align:center;">' + escapeHtml(r.area || '') + ' م²</td>' +
+      '<td style="padding:0.45rem;text-align:center;">' + escapeHtml(r.model || '') + '</td>' +
+      '<td style="padding:0.45rem;font-family:monospace;font-size:0.74rem;color:#334155;">' + escapeHtml(r.national_property_id || '') + '</td>' +
+      '<td style="padding:0.45rem;text-align:center;">' + regBadge + '</td>' +
+      '</tr>';
+  }).join('');
+
+  tbody.innerHTML = rowsHtml;
 }
