@@ -1658,10 +1658,14 @@ function renderCatalog() {
       })()}
 
       ${apt.district === 'R5' && getR5PlanPages(apt) ? `
-        <button type="button" class="btn btn-outline btn-sm" onclick="openAptPlanModal(${apt.id})" style="border-color: #8b5cf6; color: #6d28d9; font-weight: 700; width: 100%; margin: 4px 0 6px; background: #faf5ff;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="openAptPlanModal(${apt.id})" style="border-color: #8b5cf6; color: #6d28d9; font-weight: 700; width: 100%; margin: 4px 0 4px; background: #faf5ff;">
           📐 عرض الرسم الهندسي للشقة
         </button>
       ` : ''}
+
+      <button type="button" class="btn btn-outline btn-sm" onclick="openInstallmentsModal(${apt.id})" style="border-color: #059669; color: #047857; font-weight: 700; width: 100%; margin: 2px 0 6px; background: #ecfdf5;">
+        💰 تفاصيل الأقساط والاستكمال
+      </button>
 
       <!-- Owner & Direct Contact Box -->
       ${ownerHtml}
@@ -5437,6 +5441,164 @@ function stepR5ModalPage(delta) {
 
 function closeR5PlansModal() {
   const modal = document.getElementById('r5-plans-modal');
+  if (modal) modal.style.display = 'none';
+}
+
+// ========================================================
+// APARTMENT INSTALLMENTS & COMPLETION CALCULATOR MODAL
+// ========================================================
+function calculateUnitInstallments(totalPrice) {
+  const P_total = Number(totalPrice) || 0;
+  const bookingDeposit = 500000;
+  const downPayment25 = P_total * 0.25;
+  const adminFee = P_total * 0.005;       // 0.5% مصاريف إدارية
+  const trusteesFee = P_total * 0.005;    // 0.5% مجلس الأمناء
+  const maintenanceDep = P_total * 0.05;  // 5% وديعة الصيانة
+  const firstYearMaint = P_total * 0.005; // 0.5% صيانة السنة الأولى
+  const totalFees = adminFee + trusteesFee + maintenanceDep + firstYearMaint; // 6.5%
+  const completionBeforeIns = downPayment25 + totalFees - bookingDeposit;
+
+  const remaining75 = P_total * 0.75;
+
+  // Tiered annual interest on remaining 75% (from Excel sheet)
+  const tiers = [
+    [0, 1000000, 0.08],
+    [1000000, 1500000, 0.09],
+    [1500000, 2000000, 0.10],
+    [2000000, 2500000, 0.11],
+    [2500000, 1e12, 0.195]
+  ];
+  let annualInterest = 0;
+  for (const [lo, hi, rate] of tiers) {
+    if (remaining75 > lo) {
+      annualInterest += (Math.min(remaining75, hi) - lo) * rate;
+    }
+  }
+  const annualRate = remaining75 > 0 ? annualInterest / remaining75 : 0;
+  const monthlyRate = annualRate / 12;
+
+  const plans = [7, 10, 15, 20].map(years => {
+    const months = years * 12;
+    const insurance = 2.8 * (remaining75 / 1000) * years;
+    const completionWithIns = completionBeforeIns + insurance;
+    const monthlyInstallment =
+      monthlyRate > 0
+        ? (remaining75 * monthlyRate) / (1 - Math.pow(1 + monthlyRate, -months))
+        : remaining75 / months;
+    const totalPaidRemaining = monthlyInstallment * months;
+    const totalInterest = totalPaidRemaining - remaining75;
+    return {
+      years,
+      months,
+      insurance,
+      completionWithIns,
+      monthlyInstallment,
+      totalPaidRemaining,
+      totalInterest
+    };
+  });
+
+  return {
+    totalPrice: P_total,
+    bookingDeposit,
+    downPayment25,
+    adminFee,
+    trusteesFee,
+    maintenanceDep,
+    firstYearMaint,
+    totalFees,
+    completionBeforeIns,
+    remaining75,
+    annualRate,
+    plans
+  };
+}
+
+function openInstallmentsModal(aptId) {
+  const apt = (state.apartments || []).find(a => Number(a.id) === Number(aptId));
+  const modal = document.getElementById('installments-modal');
+  const titleEl = document.getElementById('inst-modal-title');
+  const bodyEl = document.getElementById('inst-modal-body');
+  if (!apt || !modal || !bodyEl) return;
+
+  const calc = calculateUnitInstallments(apt.total_price);
+  const fmt = n => Math.round(n).toLocaleString('ar-EG');
+
+  if (titleEl) {
+    titleEl.textContent = `💰 تفاصيل الاستكمال والأقساط: ${apt.district} - مجاورة ${apt.neighborhood} - مبنى ${apt.building} - وحدة ${apt.unit_number} (${apt.area} م²)`;
+  }
+
+  bodyEl.innerHTML = `
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; margin-bottom: 1rem;">
+      <div style="background: white; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 0.85rem;">
+        <div style="font-size: 0.78rem; color: #64748b; font-weight: 700;">إجمالي ثمن الوحدة</div>
+        <div style="font-size: 1.25rem; font-weight: 900; color: #0f172a; margin-top: 2px;">${fmt(calc.totalPrice)} ج.م</div>
+        <div style="font-size: 0.74rem; color: #475569; margin-top: 2px;">نموذج ${escapeHtml(apt.model)} | مساحة ${apt.area} م²</div>
+      </div>
+
+      <div style="background: linear-gradient(135deg, #ecfdf5, #d1fae5); border: 1.5px solid #10b981; border-radius: 10px; padding: 0.85rem;">
+        <div style="font-size: 0.78rem; color: #065f46; font-weight: 800;">المتبقي لاستكمال الـ 25% والرسوم (قبل التأمين)</div>
+        <div style="font-size: 1.3rem; font-weight: 900; color: #047857; margin-top: 2px;">${fmt(calc.completionBeforeIns)} ج.م</div>
+        <div style="font-size: 0.73rem; color: #065f46; margin-top: 2px;">بعد خصم 500,000 ج.م جدية حجز مسددة</div>
+      </div>
+
+      <div style="background: #eff6ff; border: 1.5px solid #93c5fd; border-radius: 10px; padding: 0.85rem;">
+        <div style="font-size: 0.78rem; color: #1e40af; font-weight: 800;">المبلغ المتبقي للتقسيط (75% من الثمن)</div>
+        <div style="font-size: 1.25rem; font-weight: 900; color: #1d4ed8; margin-top: 2px;">${fmt(calc.remaining75)} ج.م</div>
+        <div style="font-size: 0.73rem; color: #1e40af; margin-top: 2px;">الفائدة السنوية المرجحة: ${(calc.annualRate * 100).toFixed(2)}%</div>
+      </div>
+    </div>
+
+    <div style="background: white; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0.85rem 1rem; margin-bottom: 1rem;">
+      <div style="font-weight: 800; color: #0f172a; font-size: 0.9rem; margin-bottom: 0.5rem;">📋 تفصيل مبلغ الاستكمال المطلوب خلال شهرين من التخصيص:</div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.5rem; font-size: 0.8rem;">
+        <div style="background: #f8fafc; padding: 6px 10px; border-radius: 6px;">المقدم (25%): <strong>${fmt(calc.downPayment25)} ج.م</strong></div>
+        <div style="background: #f8fafc; padding: 6px 10px; border-radius: 6px;">وديعة الصيانة (5%): <strong>${fmt(calc.maintenanceDep)} ج.م</strong></div>
+        <div style="background: #f8fafc; padding: 6px 10px; border-radius: 6px;">مصاريف إدارية (0.5%): <strong>${fmt(calc.adminFee)} ج.م</strong></div>
+        <div style="background: #f8fafc; padding: 6px 10px; border-radius: 6px;">مجلس الأمناء (0.5%): <strong>${fmt(calc.trusteesFee)} ج.م</strong></div>
+        <div style="background: #f8fafc; padding: 6px 10px; border-radius: 6px;">صيانة السنة الأولى (0.5%): <strong>${fmt(calc.firstYearMaint)} ج.م</strong></div>
+        <div style="background: #fef2f2; color: #b91c1c; padding: 6px 10px; border-radius: 6px;">يُخصم جدية الحجز: <strong>- ${fmt(calc.bookingDeposit)} ج.م</strong></div>
+      </div>
+    </div>
+
+    <div style="background: white; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden;">
+      <div style="padding: 0.75rem 1rem; background: #f1f5f9; border-bottom: 1px solid #cbd5e1; font-weight: 800; color: #0f172a; font-size: 0.92rem;">
+        📅 أنظمة تقسيط الـ 75% المتبقية (7 / 10 / 15 / 20 سنة):
+      </div>
+      <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: center;">
+          <thead>
+            <tr style="background: #f8fafc; border-bottom: 2px solid #cbd5e1; color: #334155;">
+              <th style="padding: 0.6rem;">نظام السداد</th>
+              <th style="padding: 0.6rem;">عدد الأقساط</th>
+              <th style="padding: 0.6rem;">وثيقة التأمين</th>
+              <th style="padding: 0.6rem;">المطلوب للاستكمال (شامل التأمين)</th>
+              <th style="padding: 0.6rem; background: #eff6ff; color: #1d4ed8;">القسط الشهري</th>
+              <th style="padding: 0.6rem;">إجمالي الفوائد</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${calc.plans.map(p => `
+              <tr style="border-bottom: 1px solid #e2e8f0;">
+                <td style="padding: 0.6rem; font-weight: 800; color: #0f172a;">${p.years} سنوات</td>
+                <td style="padding: 0.6rem; color: #475569;">${p.months} شهر</td>
+                <td style="padding: 0.6rem; color: #475569;">${fmt(p.insurance)} ج.م</td>
+                <td style="padding: 0.6rem; font-weight: 800; color: #047857;">${fmt(p.completionWithIns)} ج.م</td>
+                <td style="padding: 0.6rem; font-weight: 900; font-size: 0.92rem; color: #1d4ed8; background: #eff6ff;">${fmt(p.monthlyInstallment)} ج.م / شهر</td>
+                <td style="padding: 0.6rem; color: #64748b;">${fmt(p.totalInterest)} ج.م</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  modal.style.display = 'flex';
+}
+
+function closeInstallmentsModal() {
+  const modal = document.getElementById('installments-modal');
   if (modal) modal.style.display = 'none';
 }
 
