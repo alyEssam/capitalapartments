@@ -4988,42 +4988,40 @@ function showPrefHoverCard(event, aptId) {
   if (!apt) return;
 
   const distBadge = apt.district === 'R3'
-    ? '<span class="badge-r3" style="font-size:0.72rem;padding:2px 7px;">R3</span>'
-    : '<span class="badge-r5" style="font-size:0.72rem;padding:2px 7px;">R5</span>';
+    ? '<span class="badge-r3" style="font-size:0.65rem;padding:1px 5px;">R3</span>'
+    : '<span class="badge-r5" style="font-size:0.65rem;padding:1px 5px;">R5</span>';
 
-  const ownerName = apt.owner_name ? escapeHtml(apt.owner_name) : 'غير مسجل بالمنصة';
+  const ownerName = apt.owner_name ? escapeHtml(apt.owner_name) : 'غير مسجل';
   const ownerPhone = apt.owner_phone ? escapeHtml(apt.owner_phone) : 'غير متوفر';
   const ownerWork = apt.owner_workplace ? escapeHtml(apt.owner_workplace) : '-';
-  const meterPrice = apt.meter_price ? Number(apt.meter_price).toLocaleString('ar-EG') + ' ج/م²' : '-';
-  const totalPrice = apt.total_price ? Number(apt.total_price).toLocaleString('ar-EG') + ' ج.م' : '-';
+  const meterPrice = apt.meter_price ? Number(apt.meter_price).toLocaleString('ar-EG') : '-';
+  const totalPrice = apt.total_price ? Number(apt.total_price).toLocaleString('ar-EG') : '-';
 
   let html = '';
-  html += '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px solid #dbeafe;padding-bottom:0.45rem;margin-bottom:0.55rem;">';
-  html += '<div style="font-weight:800;color:#1e3a8a;font-size:0.95rem;display:flex;align-items:center;gap:6px;">' + distBadge + ' <span>مجاورة ' + escapeHtml(apt.neighborhood || '') + ' - عمارة ' + escapeHtml(apt.building || '') + '</span></div>';
-  html += '<span style="background:#eff6ff;color:#1d4ed8;font-weight:800;font-size:0.76rem;padding:2px 8px;border-radius:10px;">شقة ' + escapeHtml(apt.unit_number || '') + '</span>';
+  html += '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #dbeafe;padding-bottom:0.3rem;margin-bottom:0.35rem;">';
+  html += '<div style="font-weight:800;color:#1e3a8a;font-size:0.8rem;display:flex;align-items:center;gap:4px;">' + distBadge + ' <span>م ' + escapeHtml(apt.neighborhood || '') + ' - ع ' + escapeHtml(apt.building || '') + '</span></div>';
+  html += '<span style="background:#eff6ff;color:#1d4ed8;font-weight:800;font-size:0.7rem;padding:1px 6px;border-radius:8px;">شقة ' + escapeHtml(apt.unit_number || '') + '</span>';
   html += '</div>';
 
-  html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:0.35rem 0.6rem;font-size:0.8rem;color:#334155;margin-bottom:0.6rem;">';
+  html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:0.2rem 0.4rem;font-size:0.71rem;color:#334155;margin-bottom:0.35rem;line-height:1.35;">';
   html += '<div><strong>🏢 الدور:</strong> ' + escapeHtml(apt.floor_label || '') + '</div>';
   html += '<div><strong>📐 المساحة:</strong> ' + (apt.area || '-') + ' م²</div>';
   html += '<div><strong>🧩 النموذج:</strong> ' + escapeHtml(apt.model || '-') + '</div>';
   html += '<div><strong>⭐ التميّز:</strong> ' + escapeHtml(apt.distinction || 'قياسي') + '</div>';
-  html += '<div><strong>💵 سعر المتر:</strong> ' + meterPrice + '</div>';
-  html += '<div><strong>💰 الإجمالي:</strong> ' + totalPrice + '</div>';
+  html += '<div><strong>💵 المتر:</strong> ' + meterPrice + ' ج</div>';
+  html += '<div><strong>💰 الإجمالي:</strong> ' + totalPrice + ' ج</div>';
   html += '</div>';
 
-  html += '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:0.4rem 0.6rem;font-size:0.75rem;color:#166534;font-family:monospace;font-weight:700;margin-bottom:0.6rem;">';
-  html += '🆔 عقاري: ' + escapeHtml(apt.national_property_id || '-') + '<br>';
-  html += '🔑 كود: ' + escapeHtml(apt.code || '-');
+  html += '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:5px;padding:0.25rem 0.45rem;font-size:0.68rem;color:#166534;font-family:monospace;font-weight:700;margin-bottom:0.35rem;line-height:1.3;">';
+  html += '🆔 ' + escapeHtml(apt.national_property_id || '-') + ' | ' + escapeHtml(apt.code || '-');
   html += '</div>';
 
-  html += '<div style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:8px;padding:0.55rem 0.7rem;">';
-  html += '<div style="font-weight:800;color:#166534;font-size:0.84rem;margin-bottom:3px;">👤 بيانات صاحب الشقة:</div>';
-  html += '<div style="font-size:0.82rem;color:#0f172a;font-weight:700;">' + ownerName + '</div>';
-  html += '<div style="font-size:0.76rem;color:#475569;">🏛️ ' + ownerWork + '</div>';
-  html += '<div style="font-size:0.86rem;color:#15803d;font-weight:800;margin-top:4px;direction:ltr;text-align:right;">📞 ' + ownerPhone + '</div>';
+  html += '<div style="background:#f0fdf4;border:1px solid #86efac;border-radius:6px;padding:0.35rem 0.5rem;line-height:1.35;">';
+  html += '<div style="font-weight:800;color:#166534;font-size:0.74rem;">👤 ' + ownerName + '</div>';
+  html += '<div style="font-size:0.68rem;color:#475569;">🏛️ ' + ownerWork + '</div>';
+  html += '<div style="font-size:0.78rem;color:#15803d;font-weight:800;margin-top:2px;direction:ltr;text-align:right;">📞 ' + ownerPhone + '</div>';
   if (apt.owner_desired_notes) {
-    html += '<div style="font-size:0.74rem;color:#1e40af;margin-top:4px;border-top:1px dashed #bbf7d0;padding-top:3px;">🎯 رغبته: ' + escapeHtml(apt.owner_desired_notes) + '</div>';
+    html += '<div style="font-size:0.67rem;color:#1e40af;margin-top:2px;border-top:1px dashed #bbf7d0;padding-top:2px;">🎯 ' + escapeHtml(apt.owner_desired_notes) + '</div>';
   }
   html += '</div>';
 
