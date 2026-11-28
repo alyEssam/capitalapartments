@@ -1369,7 +1369,9 @@ ${prefHeaders}  <th>كود التسجيل</th>
           res.writeHead(500);
           return res.end("Internal Server Error");
         }
-        res.writeHead(200, { "Content-Type": contentType });
+        const headers = { "Content-Type": contentType };
+        if ([".html", ".js", ".css"].includes(ext)) headers["Cache-Control"] = "no-cache, no-store, must-revalidate";
+        res.writeHead(200, headers);
         res.end(content);
       });
     });
