@@ -5404,7 +5404,7 @@ function renderLotteryTable() {
 
     if (q) {
       const hay = [
-        r.name, r.district, r.neighborhood, r.building, r.unit,
+        r.name, r.phone, r.district, r.neighborhood, r.building, r.unit,
         r.model, r.floor, r.area, r.national_property_id,
         'مجاورة ' + r.neighborhood, 'مبنى ' + r.building, 'شقة ' + r.unit
       ].join(' ').toLowerCase();
@@ -5418,7 +5418,7 @@ function renderLotteryTable() {
   }
 
   if (filtered.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="11" style="text-align: center; padding: 2rem; color: var(--text-muted);">لا توجد نتائج مطابقة لبحثك.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="12" style="text-align: center; padding: 2rem; color: var(--text-muted);">لا توجد نتائج مطابقة لبحثك.</td></tr>';
     return;
   }
 
@@ -5438,10 +5438,15 @@ function renderLotteryTable() {
       ? '<span style="background:#dcfce7;color:#166534;border:1px solid #86efac;padding:2px 8px;border-radius:12px;font-weight:800;font-size:0.74rem;display:inline-block;white-space:nowrap;">✅ مسجل (' + (statusLabels[r.swapStatus] || 'مسجل') + ')</span>'
       : '<span style="background:#f1f5f9;color:#64748b;border:1px solid #cbd5e1;padding:2px 8px;border-radius:12px;font-weight:700;font-size:0.74rem;display:inline-block;white-space:nowrap;">⏳ لم يسجل بعد</span>';
 
+    const phoneHtml = (r.isRegistered && r.phone)
+      ? '<a href="tel:' + escapeHtml(r.phone) + '" style="color:#0369a1;font-weight:800;font-size:0.78rem;text-decoration:none;white-space:nowrap;direction:ltr;unicode-bidi:embed;">📞 ' + escapeHtml(r.phone) + '</a>'
+      : '<span style="color:#94a3b8;font-size:0.76rem;">—</span>';
+
     const rowBg = r.isRegistered ? 'background:#f0fdf4;' : '';
     return '<tr style="border-bottom:1px solid #e2e8f0;' + rowBg + '">' +
       '<td style="padding:0.45rem 0.5rem;text-align:center;color:#64748b;font-weight:700;">' + escapeHtml(r.seq || '') + '</td>' +
-      '<td style="padding:0.45rem;font-weight:700;color:#0f172a;">' + escapeHtml(r.name || '') + '</td>' +
+      '<td style="padding:0.45rem;font-weight:700;color:#0f172a;max-width:175px;font-size:0.78rem;line-height:1.25;">' + escapeHtml(r.name || '') + '</td>' +
+      '<td style="padding:0.45rem;text-align:center;">' + phoneHtml + '</td>' +
       '<td style="padding:0.45rem;text-align:center;">' + distBadge + '</td>' +
       '<td style="padding:0.45rem;text-align:center;font-weight:700;">' + escapeHtml(r.neighborhood || '') + '</td>' +
       '<td style="padding:0.45rem;text-align:center;font-weight:700;color:#1e3a8a;">' + escapeHtml(r.building || '') + '</td>' +

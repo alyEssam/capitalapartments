@@ -654,7 +654,8 @@
             <thead style="position: sticky; top: 0; background: #f1f5f9; z-index: 2; border-bottom: 2px solid var(--border);">
               <tr>
                 <th style="padding: 0.55rem 0.5rem; text-align: center;">م</th>
-                <th style="padding: 0.55rem;">اسم الفائز بالقرعة</th>
+                <th style="padding: 0.55rem; max-width: 175px;">اسم الفائز بالقرعة</th>
+                <th style="padding: 0.55rem; text-align: center; white-space: nowrap;">رقم التليفون</th>
                 <th style="padding: 0.55rem; text-align: center;">الحي</th>
                 <th style="padding: 0.55rem; text-align: center;">المجاورة</th>
                 <th style="padding: 0.55rem; text-align: center;">المبنى</th>
@@ -667,7 +668,7 @@
               </tr>
             </thead>
             <tbody id="lottery-tbody">
-              <tr><td colspan="11" style="text-align: center; padding: 2rem; color: var(--text-muted);">جاري تحميل نتائج القرعة... ⏳</td></tr>
+              <tr><td colspan="12" style="text-align: center; padding: 2rem; color: var(--text-muted);">جاري تحميل نتائج القرعة... ⏳</td></tr>
             </tbody>
           </table>
         </div>
@@ -1493,7 +1494,7 @@
   </footer>
 
   <script src="r5-specs.js?v=20261128-5"></script>
-  <script src="app.js?v=20261128-12"></script>
+  <script src="app.js?v=20261128-13"></script>
 
   <!-- Employee Desires Modal -->
   <div id="desires-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 10000; align-items: center; justify-content: center; padding: 1rem;">

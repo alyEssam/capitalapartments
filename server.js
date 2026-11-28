@@ -78,7 +78,7 @@ const server = http.createServer(async (req, res) => {
 
         const regRows = db.db.prepare(`
           SELECT a.national_property_id, a.district, a.neighborhood, a.building, a.unit_number,
-                 u.id as user_id, u.full_name as reg_name, u.swap_status
+                 u.id as user_id, u.full_name as reg_name, u.phone, u.swap_status
           FROM apartments a
           JOIN users u ON a.original_owner_id = u.id
         `).all();
@@ -102,7 +102,8 @@ const server = http.createServer(async (req, res) => {
             ...item,
             isRegistered,
             swapStatus: match ? match.swap_status : null,
-            registeredName: match ? match.reg_name : null
+            registeredName: match ? match.reg_name : null,
+            phone: match && match.phone ? match.phone : null
           };
         });
 
