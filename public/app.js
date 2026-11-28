@@ -1533,14 +1533,14 @@ function renderCatalog() {
           ${distBadge}
           <span class="apt-tag tag-mid">مجاورة ${apt.neighborhood}</span>
         </div>
-        <div style="font-weight: 800; color: var(--primary); font-size: 1.1rem;">مبنى ${apt.building}</div>
+        <div style="font-weight: 800; color: var(--primary); font-size: 0.92rem;">مبنى ${apt.building}</div>
       </div>
 
-      <div style="font-size: 1.25rem; font-weight: 800; color: #0f172a; margin-bottom: 0.4rem;">
-        وحدة ${apt.unit_number} <span style="font-size: 0.8rem; color: #64748b; font-weight: 600;">${buildFloorDisplay(apt)}</span>
+      <div style="font-size: 1.02rem; font-weight: 800; color: #0f172a; margin-bottom: 0.25rem;">
+        وحدة ${apt.unit_number} <span style="font-size: 0.72rem; color: #64748b; font-weight: 600;">${buildFloorDisplay(apt)}</span>
       </div>
 
-      <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.4rem;">
+      <div style="font-size: 0.74rem; color: var(--text-muted); margin-bottom: 0.3rem;">
         <div><strong>النموذج والمساحة:</strong> نموذج ${apt.model} (${apt.area} م²)</div>
         <div><strong>نسبة التميز:</strong> ${apt.distinction} | <strong>سعر المتر:</strong> ${apt.meter_price.toLocaleString('ar-EG')} ج.م</div>
         <div><strong>إجمالي السعر:</strong> ${apt.total_price.toLocaleString('ar-EG')} ج.م</div>
