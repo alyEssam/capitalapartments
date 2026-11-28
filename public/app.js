@@ -99,7 +99,9 @@ let state = {
   catalogPageSize: 24,
   catalogDistrict: 'all',
   catalogNeighborhood: '',
+  catalogBuilding: '',
   catalogFloor: '',
+  catalogRooms: '',
   catalogStatus: 'all',
   catalogArea: '',
   catalogQuery: '',
@@ -755,7 +757,7 @@ function showOwnedApartmentPreview() {
   if (!apt) return;
 
   preview.style.display = "block";
-  const districtName = apt.district === 'R3' ? 'الحي الثالث (R3)' : 'جاردن سيتي (R5)';
+  const districtName = apt.district === 'R3' ? 'الحي الثالث (R3)' : 'New Garden City (R5)';
   details.innerHTML = `
     <div><strong>الحي:</strong> <span class="tag-dist">${districtName}</span></div>
     <div><strong>المجاورة:</strong> ${apt.neighborhood}</div>
@@ -1222,6 +1224,37 @@ function initCatalogFilters() {
     opt.textContent = `مجاورة ${nh}`;
     nhSelect.appendChild(opt);
   });
+  populateCatalogBuildingFilter();
+}
+
+function populateCatalogBuildingFilter() {
+  const bldSelect = document.getElementById("catalog-building-filter");
+  if (!bldSelect) return;
+  const prev = state.catalogBuilding || '';
+  bldSelect.innerHTML = '<option value="">جميع المباني</option>';
+  const seenBld = new Set();
+  const blds = [];
+  state.apartments.forEach(a => {
+    if (state.catalogDistrict !== 'all' && a.district !== state.catalogDistrict) return;
+    if (state.catalogNeighborhood && a.neighborhood !== state.catalogNeighborhood) return;
+    if (!seenBld.has(a.building)) {
+      seenBld.add(a.building);
+      blds.push(a.building);
+    }
+  });
+  blds.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  blds.forEach(b => {
+    const opt = document.createElement("option");
+    opt.value = b;
+    opt.textContent = `مبنى ${b}`;
+    bldSelect.appendChild(opt);
+  });
+  if (prev && seenBld.has(prev)) {
+    bldSelect.value = prev;
+  } else {
+    state.catalogBuilding = '';
+    bldSelect.value = '';
+  }
 }
 
 function filterCatalogByDistrict(dist, btn) {
@@ -1243,6 +1276,7 @@ function filterCatalogByDistrict(dist, btn) {
     }
   }
 
+  populateCatalogBuildingFilter();
   renderCatalog();
 }
 
@@ -1259,6 +1293,7 @@ function onCatalogAreaChanged() {
     updateCatalogDistrictButtons("R5");
   }
 
+  populateCatalogBuildingFilter();
   renderCatalog();
 }
 
@@ -1281,11 +1316,26 @@ function updateCatalogDistrictButtons(dist) {
 function onCatalogNeighborhoodChanged() {
   state.catalogNeighborhood = document.getElementById("catalog-nh-filter").value;
   state.catalogPage = 1;
+  populateCatalogBuildingFilter();
+  renderCatalog();
+}
+
+function onCatalogBuildingChanged() {
+  const el = document.getElementById("catalog-building-filter");
+  state.catalogBuilding = el ? el.value : '';
+  state.catalogPage = 1;
   renderCatalog();
 }
 
 function onCatalogFloorChanged() {
   state.catalogFloor = document.getElementById("catalog-floor-filter").value;
+  state.catalogPage = 1;
+  renderCatalog();
+}
+
+function onCatalogRoomsChanged() {
+  const el = document.getElementById("catalog-rooms-filter");
+  state.catalogRooms = el ? el.value : '';
   state.catalogPage = 1;
   renderCatalog();
 }
@@ -1321,6 +1371,7 @@ function renderCatalog() {
     if (selectedPrefIds.has(Number(a.id))) return false;
     if (state.catalogDistrict !== 'all' && a.district !== state.catalogDistrict) return false;
     if (state.catalogNeighborhood && a.neighborhood !== state.catalogNeighborhood) return false;
+    if (state.catalogBuilding && a.building !== state.catalogBuilding) return false;
     if (state.catalogArea && !checkAreaBracketMatch(a, state.catalogArea)) return false;
 
     if (state.catalogFloor) {
@@ -1329,6 +1380,11 @@ function renderCatalog() {
       } else {
         if (String(a.floor) !== state.catalogFloor) return false;
       }
+    }
+
+    if (state.catalogRooms) {
+      const specs = typeof getR5UnitSpecs === 'function' ? getR5UnitSpecs(a) : null;
+      if (!specs || String(specs.bedrooms) !== state.catalogRooms) return false;
     }
 
     if (state.catalogStatus !== 'all') {
@@ -1454,7 +1510,7 @@ function renderCatalog() {
   pageUnits.forEach(apt => {
     const isOwned = state.selectedAptId === apt.id;
     const isPref = state.preferences.some(p => p.id === apt.id);
-    const distBadge = apt.district === 'R3' ? '<span class="badge-r3">الحي R3</span>' : '<span class="badge-r5">جاردن سيتي R5</span>';
+    const distBadge = apt.district === 'R3' ? '<span class="badge-r3">الحي R3</span>' : '<span class="badge-r5">New Garden City R5</span>';
 
     // Status & Owner rendering
     let ownerHtml = "";
@@ -1578,6 +1634,27 @@ function renderCatalog() {
             </div>
           `;
         }
+      })()}
+
+      ${(() => {
+        const specs = apt.district === 'R5' && typeof getR5UnitSpecs === 'function' ? getR5UnitSpecs(apt) : null;
+        if (!specs) return '';
+        const isFront = specs.aspect === 'أمامي';
+        const aspectBadgeBg = isFront ? '#eff6ff' : '#f0fdf4';
+        const aspectBadgeColor = isFront ? '#1d4ed8' : '#15803d';
+        const aspectBadgeBorder = isFront ? '#bfdbfe' : '#bbf7d0';
+        const aspectShort = isFront ? '🏙️ أمامي (واجهة العمارة)' : '🌳 خلفي (على الجاردن)';
+        const compassShort = specs.compass === specs.northSouth ? specs.compass : `${specs.northSouth} (${specs.compass})`;
+        const roomsLabel = specs.bedrooms === 1 ? 'غرفة واحدة مقفولة' : (specs.bedrooms === 2 ? 'غرفتان مقفولتان' : `${specs.bedrooms} غرف مقفولة`);
+        const bathsLabel = specs.bathrooms === 1 ? 'حمام واحد' : (specs.bathrooms === 2 ? 'حمامان' : `${specs.bathrooms} حمامات`);
+        return `
+          <div style="display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 6px; font-size: 0.72rem; font-weight: 700;">
+            <span style="background: ${aspectBadgeBg}; color: ${aspectBadgeColor}; border: 1px solid ${aspectBadgeBorder}; padding: 2px 6px; border-radius: 5px;">${aspectShort}</span>
+            <span style="background: #fefce8; color: #a16207; border: 1px solid #fde68a; padding: 2px 6px; border-radius: 5px;">🧭 ${compassShort}</span>
+            <span style="background: #f8fafc; color: #334155; border: 1px solid #cbd5e1; padding: 2px 6px; border-radius: 5px;">🛏️ ${roomsLabel} (+ ريسبشن)</span>
+            <span style="background: #f8fafc; color: #334155; border: 1px solid #cbd5e1; padding: 2px 6px; border-radius: 5px;">🚿 ${bathsLabel}</span>
+          </div>
+        `;
       })()}
 
       ${apt.district === 'R5' && getR5PlanPages(apt) ? `
@@ -3642,7 +3719,7 @@ function renderSmartRecommendationsGrid(recs) {
   grid.innerHTML = visibleRecs.map((r, idx) => {
     const apt = r.apartment;
     const isMutual = r.isMutualMatch;
-    const distBadge = apt.district === 'R3' ? '<span class="badge-r3">الحي R3</span>' : '<span class="badge-r5">جاردن سيتي R5</span>';
+    const distBadge = apt.district === 'R3' ? '<span class="badge-r3">الحي R3</span>' : '<span class="badge-r5">New Garden City R5</span>';
 
     return `
       <div class="rec-card ${isMutual ? 'mutual-match' : ''}">
@@ -3846,7 +3923,7 @@ function generateApartmentShareText() {
     return null;
   }
 
-  const distName = apt.district === 'R3' ? 'الحي الثالث (R3)' : 'حي جاردن سيتي (R5)';
+  const distName = apt.district === 'R3' ? 'الحي الثالث (R3)' : 'New Garden City (R5)';
   const cleanPhone = phone.replace(/\D/g, '').replace(/^0/, '');
   const waUrl = cleanPhone ? `https://wa.me/20${cleanPhone}` : '';
   const siteUrl = window.location.origin;
@@ -5109,21 +5186,63 @@ function setR5ModalPage(pageNum) {
   const p = Math.max(1, Math.min(47, Number(pageNum) || 1));
   window.r5ModalState.page = p;
   const img = document.getElementById('r5-plans-img');
+  const canvas = document.getElementById('r5-plans-crop-canvas');
   const cap = document.getElementById('r5-modal-caption');
-  if (img) img.src = '/docs/r5-pages/page_' + String(p).padStart(2, '0') + '.jpg';
+  if (canvas) canvas.style.display = 'none';
+  if (img) {
+    img.style.display = 'block';
+    img.src = '/docs/r5-pages/page_' + String(p).padStart(2, '0') + '.jpg';
+  }
   if (cap) cap.textContent = 'لوحة رقم ' + p + ' من 47';
+}
+
+function renderR5CroppedUnit(pageNum, crop, unitLabel) {
+  const p = Math.max(1, Math.min(47, Number(pageNum) || 1));
+  const imgEl = document.getElementById('r5-plans-img');
+  const canvas = document.getElementById('r5-plans-crop-canvas');
+  const cap = document.getElementById('r5-modal-caption');
+  if (!canvas || !crop || crop.length !== 4) {
+    setR5ModalPage(p);
+    return;
+  }
+  if (imgEl) imgEl.style.display = 'none';
+  canvas.style.display = 'block';
+  if (cap) cap.textContent = 'عرض الشقة فقط — وحدة ' + unitLabel + ' (مقتطعة من لوحة رقم ' + p + ')';
+
+  const srcUrl = '/docs/r5-pages/page_' + String(p).padStart(2, '0') + '.jpg';
+  const loader = new Image();
+  loader.onload = function () {
+    // Only draw if modal is still in unit mode for this page
+    if (!window.r5ModalState || window.r5ModalState.viewMode !== 'unit') return;
+    const nw = loader.naturalWidth || 1600;
+    const nh = loader.naturalHeight || 1130;
+    const sx = Math.max(0, Math.floor((crop[0] / 100) * nw));
+    const sy = Math.max(0, Math.floor((crop[1] / 100) * nh));
+    const sw = Math.min(nw - sx, Math.max(50, Math.ceil((crop[2] / 100) * nw)));
+    const sh = Math.min(nh - sy, Math.max(50, Math.ceil((crop[3] / 100) * nh)));
+    canvas.width = sw;
+    canvas.height = sh;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, sw, sh);
+    ctx.drawImage(loader, sx, sy, sw, sh, 0, 0, sw, sh);
+  };
+  loader.src = srcUrl;
 }
 
 function openR5PlansModal() {
   const modal = document.getElementById('r5-plans-modal');
   if (!modal) return;
-  window.r5ModalState = { page: 1, floorPage: null, clusterPage: null, aptTitle: '' };
+  window.r5ModalState = { page: 1, floorPage: null, clusterPage: null, aptTitle: '', crop: null, unitLabel: '', viewMode: 'overview' };
   const titleEl = document.getElementById('r5-modal-title');
   if (titleEl) titleEl.textContent = '📐 المخططات والرسومات الهندسية لوحدات الحي الخامس (R5 Plans)';
+  const btnUnit = document.getElementById('r5-btn-unit-view');
   const btnFloor = document.getElementById('r5-btn-floor-view');
   const btnCluster = document.getElementById('r5-btn-cluster-view');
+  const specsBanner = document.getElementById('r5-apt-specs-banner');
+  if (btnUnit) btnUnit.style.display = 'none';
   if (btnFloor) btnFloor.style.display = 'none';
   if (btnCluster) btnCluster.style.display = 'none';
+  if (specsBanner) { specsBanner.style.display = 'none'; specsBanner.innerHTML = ''; }
   setR5ModalPage(1);
   modal.style.display = 'flex';
 }
@@ -5137,22 +5256,80 @@ function openAptPlanModal(aptId) {
   }
   const modal = document.getElementById('r5-plans-modal');
   if (!modal) return;
+  const specs = typeof getR5UnitSpecs === 'function' ? getR5UnitSpecs(apt) : null;
+  const crop = specs && specs.crop ? specs.crop : null;
   const titleText = '📐 المخطط الهندسي: R5 - مجاورة ' + apt.neighborhood + ' - مبنى ' + apt.building + ' - وحدة ' + apt.unit_number + ' (' + (apt.floor_label || '') + ')';
-  window.r5ModalState = { page: pages.floorPage, floorPage: pages.floorPage, clusterPage: pages.clusterPage, aptTitle: titleText };
+  window.r5ModalState = {
+    page: pages.floorPage,
+    floorPage: pages.floorPage,
+    clusterPage: pages.clusterPage,
+    aptTitle: titleText,
+    crop: crop,
+    unitLabel: apt.unit_number,
+    viewMode: crop ? 'unit' : 'floor'
+  };
 
   const titleEl = document.getElementById('r5-modal-title');
   if (titleEl) titleEl.textContent = titleText;
+  const btnUnit = document.getElementById('r5-btn-unit-view');
   const btnFloor = document.getElementById('r5-btn-floor-view');
   const btnCluster = document.getElementById('r5-btn-cluster-view');
-  if (btnFloor) { btnFloor.style.display = 'inline-flex'; btnFloor.className = 'btn btn-primary btn-sm'; }
-  if (btnCluster) { btnCluster.style.display = 'inline-flex'; btnCluster.className = 'btn btn-outline btn-sm'; }
-  setR5ModalPage(pages.floorPage);
+  if (btnUnit) btnUnit.style.display = crop ? 'inline-flex' : 'none';
+  if (btnFloor) btnFloor.style.display = 'inline-flex';
+  if (btnCluster) btnCluster.style.display = 'inline-flex';
+
+  const specsBanner = document.getElementById('r5-apt-specs-banner');
+  if (specsBanner && specs) {
+    const isFront = specs.aspect === 'أمامي';
+    const aspectBg = isFront ? '#eff6ff' : '#f0fdf4';
+    const aspectColor = isFront ? '#1d4ed8' : '#15803d';
+    const aspectBorder = isFront ? '#93c5fd' : '#86efac';
+    const aspectIcon = isFront ? '🏙️' : '🌳';
+    const compassDisplay = specs.compass === specs.northSouth ? specs.compass : `${specs.northSouth} (${specs.compass})`;
+    const roomsText = specs.bedrooms === 1 ? 'غرفة واحدة مقفولة' : (specs.bedrooms === 2 ? 'غرفتان مقفولتان' : `${specs.bedrooms} غرف مقفولة`);
+    const bathsText = specs.bathrooms === 1 ? 'حمام واحد' : (specs.bathrooms === 2 ? 'حمامان' : `${specs.bathrooms} حمامات`);
+    specsBanner.innerHTML = `
+      <span style="background: ${aspectBg}; color: ${aspectColor}; border: 1px solid ${aspectBorder}; padding: 4px 10px; border-radius: 8px; font-weight: 800; font-size: 0.82rem;">
+        ${aspectIcon} الموقع: ${specs.aspectLabel}
+      </span>
+      <span style="background: #fefce8; color: #a16207; border: 1px solid #fde047; padding: 4px 10px; border-radius: 8px; font-weight: 800; font-size: 0.82rem;">
+        🧭 الاتجاه: ${compassDisplay}
+      </span>
+      <span style="background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; padding: 4px 10px; border-radius: 8px; font-weight: 800; font-size: 0.82rem;">
+        🛏️ الغرف المقفولة: ${roomsText} <span style="font-weight: 600; color: #475569;">(غير شاملة الريسبشن)</span>
+      </span>
+      <span style="background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; padding: 4px 10px; border-radius: 8px; font-weight: 800; font-size: 0.82rem;">
+        🚿 الحمامات: ${bathsText}
+      </span>
+    `;
+    specsBanner.style.display = 'flex';
+  } else if (specsBanner) {
+    specsBanner.style.display = 'none';
+    specsBanner.innerHTML = '';
+  }
+
+  switchR5ModalView(crop ? 'unit' : 'floor');
   modal.style.display = 'flex';
 }
 
 function switchR5ModalView(mode) {
   const st = window.r5ModalState || {};
-  if (mode === 'floor' && st.floorPage) setR5ModalPage(st.floorPage);
+  st.viewMode = mode;
+  const btnUnit = document.getElementById('r5-btn-unit-view');
+  const btnFloor = document.getElementById('r5-btn-floor-view');
+  const btnCluster = document.getElementById('r5-btn-cluster-view');
+  const setActive = function(btn, active) {
+    if (!btn) return;
+    btn.className = active ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+    if (active) { btn.style.background = '#7c3aed'; btn.style.borderColor = '#6d28d9'; btn.style.color = '#ffffff'; }
+    else { btn.style.background = ''; btn.style.borderColor = '#7c3aed'; btn.style.color = '#6d28d9'; }
+  };
+  setActive(btnUnit, mode === 'unit');
+  setActive(btnFloor, mode === 'floor');
+  setActive(btnCluster, mode === 'cluster');
+
+  if (mode === 'unit' && st.floorPage && st.crop) renderR5CroppedUnit(st.floorPage, st.crop, st.unitLabel || '');
+  else if (mode === 'floor' && st.floorPage) setR5ModalPage(st.floorPage);
   else if (mode === 'cluster' && st.clusterPage) setR5ModalPage(st.clusterPage);
   else setR5ModalPage(1);
 }

@@ -18,7 +18,7 @@
           <div class="brand-icon">🏛️</div>
           <div>
             <h1 class="brand-title">منظومة تبادل وتوفيق رغبات شقق الموظفين بالعاصمة الإدارية</h1>
-            <p class="brand-subtitle">المنصة الرسمية المعتمدة لكراسة الشروط (1,100 وحدة سكنية: الحي R3 وجاردن سيتي R5 | 900 موظف)</p>
+            <p class="brand-subtitle">المنصة الرسمية المعتمدة لكراسة الشروط (1,100 وحدة سكنية: الحي R3 و New Garden City R5 | 900 موظف)</p>
           </div>
         </div>
         <div class="countdown-badge">
@@ -139,7 +139,7 @@
                 <select id="reg-district-select" class="form-select" onchange="onDistrictSelected()">
                   <option value="">-- اختر الحي --</option>
                   <option value="R3">الحي الثالث (R3) - 280 وحدة</option>
-                  <option value="R5">جاردن سيتي (R5) - 820 وحدة</option>
+                  <option value="R5">New Garden City (R5) - 820 وحدة</option>
                 </select>
               </div>
 
@@ -260,7 +260,7 @@
                       </div>
                       <div style="display: flex; gap: 5px; flex-wrap: wrap;">
                         <button type="button" class="tag-pill-smart tag-pill-des" data-target="desired" data-note="مطلوب الحي R3" onclick="appendNote('reg-desired-notes', 'مطلوب الحي R3')">➕ مطلوب الحي R3</button>
-                        <button type="button" class="tag-pill-smart tag-pill-des" data-target="desired" data-note="مطلوب جاردن سيتي R5" onclick="appendNote('reg-desired-notes', 'مطلوب جاردن سيتي R5')">➕ مطلوب جاردن سيتي R5</button>
+                        <button type="button" class="tag-pill-smart tag-pill-des" data-target="desired" data-note="مطلوب New Garden City R5" onclick="appendNote('reg-desired-notes', 'مطلوب New Garden City R5')">➕ مطلوب New Garden City R5</button>
                         <button type="button" class="tag-pill-smart tag-pill-des" data-target="desired" data-note="دور متكرر" onclick="appendNote('reg-desired-notes', 'دور متكرر')">➕ دور متكرر</button>
                         <button type="button" class="tag-pill-smart tag-pill-des" data-target="desired" data-note="دور أرضي" onclick="appendNote('reg-desired-notes', 'دور أرضي')">➕ دور أرضي</button>
                         <button type="button" class="tag-pill-smart tag-pill-des" data-target="desired" data-note="دور أخير" onclick="appendNote('reg-desired-notes', 'دور أخير')">➕ دور أخير</button>
@@ -433,7 +433,7 @@
           <div>
             <h2 class="card-title">🏢 دليل كراسة شروط الشقق السكنية والتواصل المباشر (1,100 وحدة)</h2>
             <p style="font-size: 0.85rem; color: var(--text-muted);">
-              جميع الوحدات الرسمية: الحي R3 (280 وحدة: D2, D7) | جاردن سيتي R5 (820 وحدة: CL32, CL33, CL39, CL40, CL85)
+              جميع الوحدات الرسمية: الحي R3 (280 وحدة: D2, D7) | New Garden City R5 (820 وحدة: CL32, CL33, CL39, CL40, CL85)
             </p>
           </div>
           <div style="display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center;">
@@ -494,10 +494,14 @@
           <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
             <button class="btn btn-outline btn-sm active-filter" onclick="filterCatalogByDistrict('all', this)">الكل (1,100)</button>
             <button class="btn btn-outline btn-sm" onclick="filterCatalogByDistrict('R3', this)">الحي R3 (280 وحدة)</button>
-            <button class="btn btn-outline btn-sm" onclick="filterCatalogByDistrict('R5', this)">جاردن سيتي R5 (820 وحدة)</button>
+            <button class="btn btn-outline btn-sm" onclick="filterCatalogByDistrict('R5', this)">New Garden City R5 (820 وحدة)</button>
             
             <select id="catalog-nh-filter" class="form-select" style="width: auto; font-size: 0.85rem;" onchange="onCatalogNeighborhoodChanged()">
               <option value="">جميع المجاورات</option>
+            </select>
+
+            <select id="catalog-building-filter" class="form-select" style="width: auto; font-size: 0.85rem;" onchange="onCatalogBuildingChanged()">
+              <option value="">جميع المباني</option>
             </select>
             
             <select id="catalog-floor-filter" class="form-select" style="width: auto; font-size: 0.85rem;" onchange="onCatalogFloorChanged()">
@@ -511,6 +515,13 @@
               <option value="upper">الأدوار 6 - 9</option>
             </select>
 
+            <select id="catalog-rooms-filter" class="form-select" style="width: auto; font-size: 0.85rem;" onchange="onCatalogRoomsChanged()">
+              <option value="">🛏️ جميع الغرف</option>
+              <option value="1">1 غرفة مقفولة (+ ريسبشن)</option>
+              <option value="2">2 غرف مقفولة (+ ريسبشن)</option>
+              <option value="3">3 غرف مقفولة (+ ريسبشن)</option>
+            </select>
+
             <select id="catalog-area-filter" class="form-select" style="width: auto; font-size: 0.85rem;" onchange="onCatalogAreaChanged()">
               <option value="">📐 جميع المساحات</option>
               <optgroup label="الحي الثالث (R3)">
@@ -518,7 +529,7 @@
                 <option value="r3_136_155">R3: من 136 إلى 155 م² (132 وحدة)</option>
                 <option value="r3_170_173">R3: من 170 إلى 173 م² (65 وحدة)</option>
               </optgroup>
-              <optgroup label="جاردن سيتي (R5)">
+              <optgroup label="New Garden City (R5)">
                 <option value="r5_86_100">R5: من 86 إلى 100 م² (43 وحدة)</option>
                 <option value="r5_100_120">R5: من 100 إلى 120 م² (110 وحدة)</option>
                 <option value="r5_120_140">R5: من 120 إلى 140 م² (178 وحدة)</option>
@@ -560,7 +571,8 @@
             📐 المخططات والرسومات الهندسية لوحدات الحي الخامس (R5 Plans)
           </div>
           <div style="display: flex; gap: 0.45rem; align-items: center; flex-wrap: wrap;">
-            <button type="button" id="r5-btn-floor-view" class="btn btn-primary btn-sm" onclick="switchR5ModalView('floor')" style="display: none; background: #7c3aed; border-color: #6d28d9; font-weight: 700;">🏠 رسمة الشقة والدور</button>
+            <button type="button" id="r5-btn-unit-view" class="btn btn-primary btn-sm" onclick="switchR5ModalView('unit')" style="display: none; background: #7c3aed; border-color: #6d28d9; font-weight: 700;">🏠 الشقة فقط</button>
+            <button type="button" id="r5-btn-floor-view" class="btn btn-outline btn-sm" onclick="switchR5ModalView('floor')" style="display: none; border-color: #7c3aed; color: #6d28d9; font-weight: 700;">🏢 الدور بالكامل</button>
             <button type="button" id="r5-btn-cluster-view" class="btn btn-outline btn-sm" onclick="switchR5ModalView('cluster')" style="display: none; border-color: #7c3aed; color: #6d28d9; font-weight: 700;">🗺️ خريطة المبنى</button>
             <button type="button" id="r5-btn-overview-view" class="btn btn-outline btn-sm" onclick="switchR5ModalView('overview')" style="border-color: #2563eb; color: #1d4ed8; font-weight: 700;">🌐 خريطة R5 الكاملة</button>
             <a href="/docs/r5-plans.pdf" download="R5-Plans.pdf" class="btn btn-outline btn-sm" style="text-decoration: none; border-color: #64748b; color: #334155; font-weight: 700;">📥 PDF الكامل</a>
@@ -574,8 +586,10 @@
             <button type="button" class="btn btn-outline btn-sm" onclick="stepR5ModalPage(1)" style="padding: 2px 10px; font-size: 0.76rem;">اللوحة التالية ▶️</button>
           </div>
         </div>
+        <div id="r5-apt-specs-banner" style="display: none; background: #ffffff; border-bottom: 1.5px solid #e2e8f0; padding: 0.55rem 1.15rem; gap: 0.6rem; flex-wrap: wrap; align-items: center; justify-content: flex-start;"></div>
         <div style="flex: 1; overflow: auto; background: #0f172a; display: flex; align-items: flex-start; justify-content: center; padding: 0.75rem;">
-          <img id="r5-plans-img" src="" alt="R5 Plan" style="max-width: 100%; height: auto; border-radius: 6px; box-shadow: 0 4px 20px rgba(0,0,0,0.4); background: white;">
+          <canvas id="r5-plans-crop-canvas" style="display: none; max-width: 100%; max-height: 72vh; width: auto; height: auto; object-fit: contain; margin: auto; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.45); background: white;"></canvas>
+          <img id="r5-plans-img" src="" alt="R5 Plan" style="max-width: 100%; max-height: 72vh; width: auto; height: auto; object-fit: contain; margin: auto; border-radius: 6px; box-shadow: 0 4px 20px rgba(0,0,0,0.4); background: white;">
         </div>
       </div>
     </div>
@@ -627,7 +641,7 @@
             <button type="button" class="btn btn-outline btn-sm" onclick="setLotteryFilter('registered', this)">✅ مسجل بالمنصة</button>
             <button type="button" class="btn btn-outline btn-sm" onclick="setLotteryFilter('unregistered', this)">⏳ غير مسجل</button>
             <button type="button" class="btn btn-outline btn-sm" onclick="setLotteryFilter('R3', this)">الحي R3</button>
-            <button type="button" class="btn btn-outline btn-sm" onclick="setLotteryFilter('R5', this)">جاردن سيتي R5</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="setLotteryFilter('R5', this)">New Garden City R5</button>
           </div>
           <input type="text" id="lottery-search-input" class="form-control" placeholder="ابحث بالاسم، الحي، المجاورة، المبنى، الوحدة، النموذج، أو الرقم العقاري..." style="width: 340px; max-width: 100%; font-size: 0.85rem;" oninput="renderLotteryTable()">
         </div>
@@ -1478,7 +1492,8 @@
     </div>
   </footer>
 
-  <script src="app.js?v=20261128-8"></script>
+  <script src="r5-specs.js?v=20261128-5"></script>
+  <script src="app.js?v=20261128-12"></script>
 
   <!-- Employee Desires Modal -->
   <div id="desires-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 10000; align-items: center; justify-content: center; padding: 1rem;">
