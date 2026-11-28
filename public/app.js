@@ -1580,6 +1580,12 @@ function renderCatalog() {
         }
       })()}
 
+      ${apt.district === 'R5' && getR5PlanPages(apt) ? `
+        <button type="button" class="btn btn-outline btn-sm" onclick="openAptPlanModal(${apt.id})" style="border-color: #8b5cf6; color: #6d28d9; font-weight: 700; width: 100%; margin: 4px 0 6px; background: #faf5ff;">
+          📐 عرض الرسم الهندسي للشقة
+        </button>
+      ` : ''}
+
       <!-- Owner & Direct Contact Box -->
       ${ownerHtml}
 
@@ -5052,14 +5058,108 @@ function hidePrefHoverCard() {
 // ========================================================
 // R5 PLANS MODAL & LOTTERY RESULTS TAB
 // ========================================================
+window.r5ModalState = { page: 1, floorPage: null, clusterPage: null, aptTitle: '' };
+
+function getR5PlanPages(apt) {
+  if (!apt || apt.district !== 'R5') return null;
+  const nh = String(apt.neighborhood || '').toUpperCase().trim();
+  const bld = String(apt.building || '').toUpperCase().trim();
+  const fl = Number(apt.floor);
+  const flLabel = String(apt.floor_label || '');
+
+  const clusterMap = { CL32: 2, CL33: 3, CL39: 4, CL40: 5, CL85: 6 };
+  const clusterPage = clusterMap[nh] || 1;
+
+  const isGround = fl === 0 || flLabel.includes('أرضي') || flLabel.includes('الأرضي');
+  const isBasement = fl < 0 || flLabel.includes('بدروم');
+  let floorPage = null;
+
+  if (nh === 'CL32') {
+    if (bld === 'B01') floorPage = isGround ? 7 : 8;
+    else if (bld === 'B02') floorPage = isGround ? 9 : 10;
+    else if (bld === 'B03') floorPage = isGround ? 11 : 12;
+    else if (bld === 'B04') floorPage = isGround ? 13 : 14;
+    else if (bld === 'B05') floorPage = isGround ? 15 : (fl === 1 ? 16 : 17);
+  } else if (nh === 'CL33') {
+    if (bld === 'B01') floorPage = isGround ? 18 : 19;
+    else if (bld === 'B02') floorPage = isGround ? 20 : 21;
+    else if (bld === 'B03') floorPage = isGround ? 22 : 23;
+    else if (bld === 'B04') floorPage = isGround ? 24 : 25;
+    else if (bld === 'B05') floorPage = isGround ? 26 : 27;
+  } else if (nh === 'CL39') {
+    if (bld === 'B01') floorPage = isGround ? 28 : 29;
+    else if (bld === 'B02') floorPage = isGround ? 30 : 31;
+    else if (bld === 'B03') floorPage = isGround ? 32 : 33;
+    else if (bld === 'B04') floorPage = isGround ? 34 : 35;
+    else if (bld === 'B05') floorPage = isGround ? 36 : 37;
+  } else if (nh === 'CL40') {
+    if (bld === 'B01') floorPage = isGround ? 38 : 39;
+  } else if (nh === 'CL85') {
+    if (bld === 'B01') floorPage = isGround ? 40 : 41;
+    else if (bld === 'B02') floorPage = isBasement ? 42 : (isGround ? 43 : 44);
+    else if (bld === 'B03') floorPage = isGround ? 45 : 46;
+    else if (bld === 'B04') floorPage = 47;
+  }
+
+  if (!floorPage) return null;
+  return { floorPage, clusterPage };
+}
+
+function setR5ModalPage(pageNum) {
+  const p = Math.max(1, Math.min(47, Number(pageNum) || 1));
+  window.r5ModalState.page = p;
+  const img = document.getElementById('r5-plans-img');
+  const cap = document.getElementById('r5-modal-caption');
+  if (img) img.src = '/docs/r5-pages/page_' + String(p).padStart(2, '0') + '.jpg';
+  if (cap) cap.textContent = 'لوحة رقم ' + p + ' من 47';
+}
+
 function openR5PlansModal() {
   const modal = document.getElementById('r5-plans-modal');
-  const iframe = document.getElementById('r5-plans-iframe');
   if (!modal) return;
-  if (iframe && !iframe.getAttribute('src')) {
-    iframe.setAttribute('src', '/docs/r5-plans.pdf');
-  }
+  window.r5ModalState = { page: 1, floorPage: null, clusterPage: null, aptTitle: '' };
+  const titleEl = document.getElementById('r5-modal-title');
+  if (titleEl) titleEl.textContent = '📐 المخططات والرسومات الهندسية لوحدات الحي الخامس (R5 Plans)';
+  const btnFloor = document.getElementById('r5-btn-floor-view');
+  const btnCluster = document.getElementById('r5-btn-cluster-view');
+  if (btnFloor) btnFloor.style.display = 'none';
+  if (btnCluster) btnCluster.style.display = 'none';
+  setR5ModalPage(1);
   modal.style.display = 'flex';
+}
+
+function openAptPlanModal(aptId) {
+  const apt = (state.apartments || []).find(function(a) { return Number(a.id) === Number(aptId); });
+  const pages = getR5PlanPages(apt);
+  if (!apt || !pages) {
+    openR5PlansModal();
+    return;
+  }
+  const modal = document.getElementById('r5-plans-modal');
+  if (!modal) return;
+  const titleText = '📐 المخطط الهندسي: R5 - مجاورة ' + apt.neighborhood + ' - مبنى ' + apt.building + ' - وحدة ' + apt.unit_number + ' (' + (apt.floor_label || '') + ')';
+  window.r5ModalState = { page: pages.floorPage, floorPage: pages.floorPage, clusterPage: pages.clusterPage, aptTitle: titleText };
+
+  const titleEl = document.getElementById('r5-modal-title');
+  if (titleEl) titleEl.textContent = titleText;
+  const btnFloor = document.getElementById('r5-btn-floor-view');
+  const btnCluster = document.getElementById('r5-btn-cluster-view');
+  if (btnFloor) { btnFloor.style.display = 'inline-flex'; btnFloor.className = 'btn btn-primary btn-sm'; }
+  if (btnCluster) { btnCluster.style.display = 'inline-flex'; btnCluster.className = 'btn btn-outline btn-sm'; }
+  setR5ModalPage(pages.floorPage);
+  modal.style.display = 'flex';
+}
+
+function switchR5ModalView(mode) {
+  const st = window.r5ModalState || {};
+  if (mode === 'floor' && st.floorPage) setR5ModalPage(st.floorPage);
+  else if (mode === 'cluster' && st.clusterPage) setR5ModalPage(st.clusterPage);
+  else setR5ModalPage(1);
+}
+
+function stepR5ModalPage(delta) {
+  const st = window.r5ModalState || { page: 1 };
+  setR5ModalPage((st.page || 1) + delta);
 }
 
 function closeR5PlansModal() {
