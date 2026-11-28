@@ -963,13 +963,16 @@ function clearAllPreferences() {
 }
 
 function renderPreferencesList() {
+  const catBadge = document.getElementById("catalog-pref-count-badge");
+  if (catBadge) catBadge.textContent = `${state.preferences.length} / 20 رغبة`;
+
   const container = document.getElementById("selected-preferences-container");
   const countBadge = document.getElementById("pref-count-badge");
   if (!container || !countBadge) return;
   countBadge.textContent = `${state.preferences.length} / 20 رغبة`;
 
   if (state.preferences.length === 0) {
-    container.innerHTML = `<div id="empty-pref-msg" style="text-align: center; color: var(--text-muted); padding: 2rem;">لم تختر أي رغبات بعد.<br>اختر شققاً من القائمة على اليمين لإضافتها حسب أولوياتك (من 10 إلى 20 رغبة).</div>`;
+    container.innerHTML = `<div id="empty-pref-msg" style="text-align: center; color: var(--text-muted); padding: 2rem;">لم تختر أي رغبات بعد.<br>انتقل إلى <strong>كتالوج كراسة الشروط</strong> لاختيار الشقق وإضافتها حسب أولوياتك.</div>`;
     return;
   }
 
@@ -977,6 +980,9 @@ function renderPreferencesList() {
   state.preferences.forEach((apt, idx) => {
     const item = document.createElement("div");
     item.className = "preference-item";
+    item.setAttribute("onmouseenter", `showPrefHoverCard(event, ${apt.id})`);
+    item.setAttribute("onmousemove", "movePrefHoverCard(event)");
+    item.setAttribute("onmouseleave", "hidePrefHoverCard()");
     const distBadge = apt.district === 'R3' ? '<span class="badge-r3">R3</span>' : '<span class="badge-r5">R5</span>';
     item.innerHTML = `
       <div class="pref-rank-badge">#${idx + 1}</div>
@@ -1002,8 +1008,8 @@ function renderPreferencesList() {
   });
 }
 
-async function handleRegistrationSubmit(e) {
-  e.preventDefault();
+async function handleRegistrationSubmit(e, fromCatalog = false) {
+  if (e && e.preventDefault) e.preventDefault();
   const name = document.getElementById("reg-name").value.trim();
   const nid = document.getElementById("reg-nid").value.trim();
   const phone = document.getElementById("reg-phone").value.trim();
@@ -1086,15 +1092,9 @@ async function handleRegistrationSubmit(e) {
       } else {
         showToast("تم حفظ بياناتك بنجاح وحساب رقمك العشوائي المعتمد للمفاضلة!", "success");
       }
-      renderReceipt(data.user);
+      renderReceipt(data.user, fromCatalog);
       loadStats();
       loadApartments();
-      if (data.user.swap_status === 'WANTS_SWAP') {
-        loadSmartRecommendations(data.user.national_id);
-      } else {
-        const recSection = document.getElementById("smart-recommendations-section");
-        if (recSection) recSection.style.display = "none";
-      }
     } else {
       showToast(data.message || "فشل حفظ البيانات", "error");
     }
@@ -1103,9 +1103,10 @@ async function handleRegistrationSubmit(e) {
   }
 }
 
-function renderReceipt(user) {
+function renderReceipt(user, fromCatalog = false) {
   const container = document.getElementById("receipt-container");
-  container.style.display = "block";
+  const catContainer = document.getElementById("catalog-receipt-container");
+  if (container) container.style.display = "block";
   const originalApt = state.apartments.find(a => a.id === user.original_apartment_id);
 
   let statusLabel = 'أرغب في التبديل وإتاحة شقتي للتواصل المباشر (One-to-One) أو التبادل المتعدد (One-to-Many)';
@@ -1165,9 +1166,10 @@ function renderReceipt(user) {
           </div>
           <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0.5rem;">
             ${user.preferences.map((p, pIdx) => `
-              <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.4rem 0.6rem; font-size: 0.78rem;">
+              <div class="pref-receipt-hover-item" onmouseenter="showPrefHoverCard(event, ${p.apartment_id || p.id})" onmousemove="movePrefHoverCard(event)" onmouseleave="hidePrefHoverCard()" style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0.45rem 0.65rem; font-size: 0.78rem; cursor: pointer; transition: border-color 0.15s, background 0.15s;">
                 <div style="font-weight: 700; color: #0f172a;">#${pIdx + 1} - ${p.district} عمارة ${p.building} شقة ${p.unit_number} (${p.floor_label} - نموذج ${p.model})</div>
                 <div style="font-family: monospace; font-size: 0.72rem; color: #166534; font-weight: bold;">عقاري: ${p.national_property_id || p.nationalPropertyId || ''}</div>
+                <div style="font-size: 0.68rem; color: #2563eb; margin-top: 2px;">🖱️ مرر الماوس لعرض التفاصيل ورقم المالك</div>
               </div>
             `).join('')}
           </div>
@@ -1185,7 +1187,17 @@ function renderReceipt(user) {
       </div>
     </div>
   `;
-  container.scrollIntoView({ behavior: "smooth" });
+  if (catContainer) {
+    if (fromCatalog) {
+      catContainer.innerHTML = container.innerHTML;
+      catContainer.style.display = "block";
+      catContainer.scrollIntoView({ behavior: "smooth" });
+      return;
+    } else {
+      catContainer.style.display = "none";
+    }
+  }
+  if (container) container.scrollIntoView({ behavior: "smooth" });
 }
 
 // =========================================================
@@ -2224,7 +2236,7 @@ function renderPhase1SavedPreferences(preferences) {
       : '<span class="badge-r5" style="font-size: 0.72rem; padding: 2px 6px;">R5</span>';
     
     return `
-      <div style="background: white; border: 1px solid #bbf7d0; border-radius: 8px; padding: 0.6rem 0.85rem; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+      <div onmouseenter="showPrefHoverCard(event, ${p.apartment_id || p.id})" onmousemove="movePrefHoverCard(event)" onmouseleave="hidePrefHoverCard()" style="background: white; border: 1px solid #bbf7d0; border-radius: 8px; padding: 0.6rem 0.85rem; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; cursor: pointer;">
         <div style="display: flex; align-items: center; gap: 0.5rem;">
           <span style="background: #166534; color: white; min-width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.78rem; font-weight: 800;">#${idx + 1}</span>
           ${distBadge}
@@ -4954,4 +4966,94 @@ function prefillDirectSwapFromNearMiss(nid1, nid2) {
   const card = document.getElementById('admin-swap-preview-1');
   if (card) card.scrollIntoView({ behavior: 'smooth' });
   showToast('تم نقل بيانات الطرفين إلى وحدة اعتماد التوافق الودي المباشر بنجاح', 'info');
+}
+
+
+// ========================================================
+// SAVE FROM CATALOG & FLOATING PREFERENCE HOVER TOOLTIP
+// ========================================================
+function submitRegistrationFromCatalog() {
+  handleRegistrationSubmit(null, true);
+}
+
+function showPrefHoverCard(event, aptId) {
+  const tooltip = document.getElementById('pref-hover-tooltip');
+  if (!tooltip) return;
+
+  const apt = (state.apartments || []).find(function(a) { return Number(a.id) === Number(aptId); });
+  if (!apt) return;
+
+  const distBadge = apt.district === 'R3'
+    ? '<span class="badge-r3" style="font-size:0.72rem;padding:2px 7px;">R3</span>'
+    : '<span class="badge-r5" style="font-size:0.72rem;padding:2px 7px;">R5</span>';
+
+  const ownerName = apt.owner_name ? escapeHtml(apt.owner_name) : 'غير مسجل بالمنصة';
+  const ownerPhone = apt.owner_phone ? escapeHtml(apt.owner_phone) : 'غير متوفر';
+  const ownerWork = apt.owner_workplace ? escapeHtml(apt.owner_workplace) : '-';
+  const meterPrice = apt.meter_price ? Number(apt.meter_price).toLocaleString('ar-EG') + ' ج/م²' : '-';
+  const totalPrice = apt.total_price ? Number(apt.total_price).toLocaleString('ar-EG') + ' ج.م' : '-';
+
+  let html = '';
+  html += '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px solid #dbeafe;padding-bottom:0.45rem;margin-bottom:0.55rem;">';
+  html += '<div style="font-weight:800;color:#1e3a8a;font-size:0.95rem;display:flex;align-items:center;gap:6px;">' + distBadge + ' <span>مجاورة ' + escapeHtml(apt.neighborhood || '') + ' - عمارة ' + escapeHtml(apt.building || '') + '</span></div>';
+  html += '<span style="background:#eff6ff;color:#1d4ed8;font-weight:800;font-size:0.76rem;padding:2px 8px;border-radius:10px;">شقة ' + escapeHtml(apt.unit_number || '') + '</span>';
+  html += '</div>';
+
+  html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:0.35rem 0.6rem;font-size:0.8rem;color:#334155;margin-bottom:0.6rem;">';
+  html += '<div><strong>🏢 الدور:</strong> ' + escapeHtml(apt.floor_label || '') + '</div>';
+  html += '<div><strong>📐 المساحة:</strong> ' + (apt.area || '-') + ' م²</div>';
+  html += '<div><strong>🧩 النموذج:</strong> ' + escapeHtml(apt.model || '-') + '</div>';
+  html += '<div><strong>⭐ التميّز:</strong> ' + escapeHtml(apt.distinction || 'قياسي') + '</div>';
+  html += '<div><strong>💵 سعر المتر:</strong> ' + meterPrice + '</div>';
+  html += '<div><strong>💰 الإجمالي:</strong> ' + totalPrice + '</div>';
+  html += '</div>';
+
+  html += '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:0.4rem 0.6rem;font-size:0.75rem;color:#166534;font-family:monospace;font-weight:700;margin-bottom:0.6rem;">';
+  html += '🆔 عقاري: ' + escapeHtml(apt.national_property_id || '-') + '<br>';
+  html += '🔑 كود: ' + escapeHtml(apt.code || '-');
+  html += '</div>';
+
+  html += '<div style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:8px;padding:0.55rem 0.7rem;">';
+  html += '<div style="font-weight:800;color:#166534;font-size:0.84rem;margin-bottom:3px;">👤 بيانات صاحب الشقة:</div>';
+  html += '<div style="font-size:0.82rem;color:#0f172a;font-weight:700;">' + ownerName + '</div>';
+  html += '<div style="font-size:0.76rem;color:#475569;">🏛️ ' + ownerWork + '</div>';
+  html += '<div style="font-size:0.86rem;color:#15803d;font-weight:800;margin-top:4px;direction:ltr;text-align:right;">📞 ' + ownerPhone + '</div>';
+  if (apt.owner_desired_notes) {
+    html += '<div style="font-size:0.74rem;color:#1e40af;margin-top:4px;border-top:1px dashed #bbf7d0;padding-top:3px;">🎯 رغبته: ' + escapeHtml(apt.owner_desired_notes) + '</div>';
+  }
+  html += '</div>';
+
+  tooltip.innerHTML = html;
+  tooltip.style.display = 'block';
+  movePrefHoverCard(event);
+}
+
+function movePrefHoverCard(event) {
+  const tooltip = document.getElementById('pref-hover-tooltip');
+  if (!tooltip || tooltip.style.display === 'none' || !event) return;
+
+  const pad = 16;
+  const tw = tooltip.offsetWidth || 340;
+  const th = tooltip.offsetHeight || 260;
+
+  let left = event.clientX + pad;
+  let top = event.clientY + pad;
+
+  if (left + tw > window.innerWidth - 10) {
+    left = event.clientX - tw - pad;
+  }
+  if (left < 10) left = 10;
+
+  if (top + th > window.innerHeight - 10) {
+    top = event.clientY - th - pad;
+  }
+  if (top < 10) top = 10;
+
+  tooltip.style.left = left + 'px';
+  tooltip.style.top = top + 'px';
+}
+
+function hidePrefHoverCard() {
+  const tooltip = document.getElementById('pref-hover-tooltip');
+  if (tooltip) tooltip.style.display = 'none';
 }

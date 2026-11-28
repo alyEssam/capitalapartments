@@ -386,69 +386,25 @@
                 </div>
               </div>
 
-              <div class="grid-2">
-                <!-- Left: Catalog Quick Selector -->
-                <div>
-                  <div style="font-weight: 700; margin-bottom: 0.5rem;">تصفح واختيار شقق كراسة الشروط لإضافتها لرغباتك:</div>
-                  <div style="display: flex; gap: 0.5rem; margin-bottom: 0.75rem; flex-wrap: wrap;">
-                    <select id="picker-filter-district" class="form-select" style="font-size: 0.85rem; flex: 1;" onchange="onPickerDistrictChanged()">
-                      <option value="">جميع الأحياء (R3 & R5)</option>
-                      <option value="R3">الحي الثالث (R3)</option>
-                      <option value="R5">جاردن سيتي (R5)</option>
-                    </select>
+              <div style="background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+                <div style="font-size: 0.9rem; color: #166534; font-weight: 700;">
+                  🏢 لاختيار الشقق وإضافتها إلى قائمة رغباتك (من 1 حتى 20 رغبة)، يرجى الانتقال إلى <strong>كتالوج كراسة الشروط</strong> المزوّد بفلاتر البحث والترتيب الذكي.
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" onclick="switchTab('tab-catalog')" style="background: #16a34a; border-color: #15803d; font-weight: 800; padding: 0.55rem 1.25rem; font-size: 0.9rem;">
+                  🏢 تصفح واختيار الشقق من الكتالوج ↗️
+                </button>
+              </div>
 
-                    <select id="picker-filter-nh" class="form-select" style="font-size: 0.85rem; flex: 1;" onchange="filterPickerApts()">
-                      <option value="">جميع المجاورات</option>
-                    </select>
-
-                    <select id="picker-filter-floor" class="form-select" style="font-size: 0.85rem; flex: 1;" onchange="filterPickerApts()">
-                      <option value="">جميع الأدوار</option>
-                      <option value="0">الدور الأرضي</option>
-                      <option value="1">الدور الأول</option>
-                      <option value="2">الدور الثاني</option>
-                      <option value="3">الدور الثالث</option>
-                      <option value="4">الدور الرابع</option>
-                      <option value="5">الدور الخامس</option>
-                      <option value="upper">الأدوار 6 - 9</option>
-                    </select>
-
-                    <select id="picker-filter-area" class="form-select" style="font-size: 0.85rem; flex: 1.2;" onchange="filterPickerApts()">
-                      <option value="">📐 جميع المساحات</option>
-                      <optgroup label="الحي الثالث (R3)">
-                        <option value="r3_114_122">R3: من 114 إلى 122 م²</option>
-                        <option value="r3_136_155">R3: من 136 إلى 155 م²</option>
-                        <option value="r3_170_173">R3: من 170 إلى 173 م²</option>
-                      </optgroup>
-                      <optgroup label="جاردن سيتي (R5)">
-                        <option value="r5_86_100">R5: من 86 إلى 100 م²</option>
-                        <option value="r5_100_120">R5: من 100 إلى 120 م²</option>
-                        <option value="r5_120_140">R5: من 120 إلى 140 م²</option>
-                        <option value="r5_140_160">R5: من 140 إلى 160 م²</option>
-                        <option value="r5_160_180">R5: من 160 إلى 180 م²</option>
-                        <option value="r5_180_200">R5: من 180 إلى 200 م²</option>
-                        <option value="r5_200_220">R5: من 200 إلى 220 م² فأكثر</option>
-                      </optgroup>
-                    </select>
-                  </div>
-
-                  <input type="text" id="picker-search-input" class="form-control" placeholder="بحث برقم العمارة، رقم الوحدة، النموذج، أو الرقم العقاري..." style="font-size: 0.85rem; margin-bottom: 0.75rem;" oninput="filterPickerApts()">
-
-                  <div id="picker-apts-list" class="picker-list">
-                    <!-- Populated dynamically -->
-                  </div>
+              <!-- Ordered Preferences Only -->
+              <div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                  <span style="font-weight: 700;">قائمة رغباتك المرتبة (حسب الأولوية):</span>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="clearAllPreferences()">مسح الكل 🗑️</button>
                 </div>
 
-                <!-- Right: Selected Ordered Preferences -->
-                <div>
-                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
-                    <span style="font-weight: 700;">قائمة رغباتك المرتبة (حسب الأولوية):</span>
-                    <button type="button" class="btn btn-outline btn-sm" onclick="clearAllPreferences()">مسح الكل 🗑️</button>
-                  </div>
-
-                  <div id="selected-preferences-container" class="preference-list">
-                    <div id="empty-pref-msg" style="text-align: center; color: var(--text-muted); padding: 2rem;">
-                      لم تختر أي رغبات بعد.<br>اختر شققاً من القائمة على اليمين لإضافتها حسب أولوياتك (من 10 إلى 20 رغبة).
-                    </div>
+                <div id="selected-preferences-container" class="preference-list">
+                  <div id="empty-pref-msg" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+                    لم تختر أي رغبات بعد.<br>انتقل إلى <strong>كتالوج كراسة الشروط</strong> لاختيار الشقق وإضافتها حسب أولوياتك.
                   </div>
                 </div>
               </div>
@@ -465,59 +421,6 @@
 
         <div id="receipt-container" style="display: none; margin-top: 2rem;"></div>
 
-        <!-- Smart Recommendations Section -->
-        <!-- Placeholder when user closes recommendations -->
-        <div id="recs-closed-placeholder" style="display: none; margin-top: 1.5rem; text-align: center;">
-          <button type="button" class="btn btn-outline" onclick="reopenRecommendationsSection()" style="background: white; border: 1.5px dashed #3b82f6; color: #1e40af; padding: 0.6rem 1.5rem; font-weight: 700; border-radius: 20px;">
-            🌟 إظهار ترشيحات المنظومة الذكية المخصصة لك
-          </button>
-        </div>
-
-        <div id="smart-recommendations-section" style="display: none; margin-top: 2rem;">
-          <div class="card" style="border: 2px solid #3b82f6; background: #fafcff;">
-            <div class="card-header" style="border-bottom: 1.5px solid #bfdbfe; padding-bottom: 1rem; flex-wrap: wrap; gap: 0.75rem;">
-            <!-- New Matches Alert Banner -->
-            <div id="new-match-alert-banner" class="new-match-alert-banner" style="display: none; margin: 1rem 1.25rem 0.5rem;">
-              <div style="display: flex; align-items: center; gap: 0.75rem;">
-                <span class="bell-pulse-icon">🔔</span>
-                <div>
-                  <div style="font-weight: 800; color: #1e3a8a; font-size: 0.95rem;">
-                    تنبيه ذكي: تم رصد <span id="new-matches-count-badge" class="badge-new-counter">0</span> شقق جديدة مسجلة حديثاً تطابق رغباتك تماماً!
-                  </div>
-                  <div style="font-size: 0.78rem; color: #475569; margin-top: 2px;">
-                    هذه الوحدات تم تسجيلها مؤخراً بالمنصة من قِبل زملائك وتتوافق مع مواصفاتك وشروطك المحددة (مميزة بوسام ✨ مسجلة حديثاً أدناه).
-                  </div>
-                </div>
-              </div>
-            </div>
-              <div>
-                <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
-                  <span style="font-size: 1.5rem;">🌟</span>
-                  <h3 class="card-title" style="color: #1e40af; margin: 0;">
-                    ترشيحات المنظومة الذكية المخصصة لك (Smart Match Engine)
-                  </h3>
-                  <span id="rec-mutual-badge" class="badge-rec-mutual" style="display: none;"></span>
-                  <span id="rec-total-badge" class="badge-rec-regular" style="display: none;"></span>
-                </div>
-                <p style="font-size: 0.85rem; color: #475569; margin-top: 4px;">
-                  تم توليد هذه الترشيحات آلياً بمطابقة شقتك ورغباتك مع شقق ومواصفات الزملاء الآخرين الراغبين بالتبادل (مع إبراز فرص التوافق المتبادل المزدوج).
-                </p>
-              </div>
-              <div style="display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap;">
-                <button type="button" class="btn btn-outline btn-sm" onclick="refreshMyRecommendations()" title="إعادة احتساب الترشيحات وفق المحددات الحالية">🔄 تحديث</button>
-                <button type="button" class="btn btn-outline btn-sm" id="btn-toggle-recs" onclick="toggleSmartRecommendations()" title="تصغير/توسيع بطاقات الترشيحات">
-                  <span id="toggle-recs-icon">👁️</span>
-                  <span id="toggle-recs-text">إخفاء الترشيحات</span>
-                </button>
-                <button type="button" class="btn btn-outline btn-sm" onclick="closeRecommendationsSection()" title="إغلاق قسم الترشيحات بالكامل">✖ إغلاق</button>
-              </div>
-            </div>
-
-            <div id="smart-recommendations-grid" class="rec-grid" style="padding-top: 1.25rem;">
-              <!-- Populated dynamically -->
-            </div>
-          </div>
-        </div>
       </div>
     </section>
 
@@ -550,15 +453,22 @@
         </div>
 
         <!-- Active User Banner in Catalog -->
-        <div id="catalog-user-banner" style="display: none; background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 8px; padding: 0.65rem 1rem; margin-bottom: 1rem; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
-          <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem;">
-            <span>👋</span>
-            <span>مرحباً بك يا أستاذ <strong id="catalog-user-name" style="color: #166534;"></strong> | شقتك المسجلة: <strong id="catalog-user-apt" style="color: #15803d;"></strong></span>
+        <div id="catalog-user-banner" style="display: none; background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1rem; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+          <div>
+            <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.92rem;">
+              <span>👋</span>
+              <span>مرحباً بك يا أستاذ <strong id="catalog-user-name" style="color: #166534;"></strong> | شقتك المسجلة: <strong id="catalog-user-apt" style="color: #15803d;"></strong></span>
+            </div>
+            <div style="font-size: 0.78rem; color: #166534; font-weight: 600; margin-top: 2px;">
+              ✨ يمكنك اختيار رغباتك من الكتالوج ثم الضغط على زر الحفظ مباشرة من هنا.
+            </div>
           </div>
-          <div style="font-size: 0.8rem; color: #166534; font-weight: 600;">
-            ✨ سيتم إدراج اسمك وشقتك تلقائياً في رسائل الواتساب للتنسيق الودي المباشر.
+          <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+            <span id="catalog-pref-count-badge" class="badge-count" style="background: #dcfce7; color: #166534; border: 1px solid #86efac; padding: 0.3rem 0.7rem; border-radius: 16px; font-weight: 800; font-size: 0.82rem;">0 / 20 رغبة</span>
+            <button type="button" class="btn btn-primary btn-sm" onclick="submitRegistrationFromCatalog()" style="background: #16a34a; border-color: #15803d; font-weight: 800; padding: 0.45rem 1.15rem; font-size: 0.88rem; box-shadow: 0 2px 4px rgba(22,163,74,0.2);">💾 حفظ البيانات والرغبات</button>
           </div>
         </div>
+        <div id="catalog-receipt-container" style="display: none; margin-bottom: 1.25rem;"></div>
 
         <!-- Smart Catalog Filter Tabs -->
         <div class="catalog-smart-filters" style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem;">
@@ -1448,7 +1358,7 @@
     </div>
   </footer>
 
-  <script src="app.js?v=20261119-1"></script>
+  <script src="app.js?v=20261128-1"></script>
 
   <!-- Employee Desires Modal -->
   <div id="desires-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 10000; align-items: center; justify-content: center; padding: 1rem;">
@@ -1648,5 +1558,7 @@
     </div>
   </div>
 
+  <!-- Floating Hover Tooltip for Saved Preferences -->
+  <div id="pref-hover-tooltip" style="display: none; position: fixed; z-index: 99999; pointer-events: none; width: 340px; max-width: 92vw; background: white; border: 2px solid #2563eb; border-radius: 12px; box-shadow: 0 12px 30px rgba(15, 23, 42, 0.22); padding: 0.9rem 1rem; font-size: 0.84rem; direction: rtl; text-align: right;"></div>
 </body>
 </html>
