@@ -4996,9 +4996,9 @@ function showPrefHoverCard(event, aptId) {
   const totalPrice = apt.total_price ? Number(apt.total_price).toLocaleString('ar-EG') : '-';
 
   let html = '';
-  html += '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #dbeafe;padding-bottom:2px;margin-bottom:3px;font-weight:800;color:#1e3a8a;font-size:0.66rem;">';
-  html += '<span>' + distBadge + ' م' + escapeHtml(apt.neighborhood || '') + ' ع' + escapeHtml(apt.building || '') + '</span>';
-  html += '<span style="color:#1d4ed8;">ش ' + escapeHtml(apt.unit_number || '') + '</span>';
+  html += '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #dbeafe;padding-bottom:2px;margin-bottom:3px;font-weight:800;color:#1e3a8a;font-size:0.64rem;gap:4px;">';
+  html += '<span>' + distBadge + ' مجاورة ' + escapeHtml(apt.neighborhood || '') + ' - مبنى ' + escapeHtml(apt.building || '') + '</span>';
+  html += '<span style="color:#1d4ed8;white-space:nowrap;">شقة ' + escapeHtml(apt.unit_number || '') + '</span>';
   html += '</div>';
 
   html += '<div style="font-size:0.6rem;color:#334155;line-height:1.3;margin-bottom:3px;">';
