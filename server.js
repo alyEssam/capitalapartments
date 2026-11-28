@@ -865,10 +865,12 @@ const server = http.createServer(async (req, res) => {
         const body = await parseBody(req);
         const rule = body.priorityRule || db.getSetting("priority_rule", "random_draw");
         const allowCycles = body.allowCycles !== false;
+        const matchingMode = body.matchingMode || "ttc";
 
         const engine = new HousingMatchingEngine({
           priorityRule: rule,
-          allowCycles: allowCycles
+          allowCycles: allowCycles,
+          matchingMode: matchingMode
         });
 
         const matchOutput = engine.run();
@@ -964,8 +966,9 @@ const server = http.createServer(async (req, res) => {
       try {
         const body = await parseBody(req);
         const rule = body.priorityRule || db.getSetting("priority_rule", "random_draw");
+        const matchingMode = body.matchingMode || "ttc";
 
-        const engine = new HousingMatchingEngine({ priorityRule: rule });
+        const engine = new HousingMatchingEngine({ priorityRule: rule, matchingMode });
         const matchOutput = engine.run();
         const runId = engine.saveToDatabase(matchOutput);
 

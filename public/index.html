@@ -1252,6 +1252,15 @@
               <div class="form-help">التبادل متعدد الأطراف يرفع فرص التوفيق بنسبة 40%</div>
             </div>
 
+            <div>
+              <label class="form-label">آلية ترسية الرغبات (خوارزمية التوفيق) *</label>
+              <select id="admin-matching-mode" class="form-select" style="border: 1.5px solid #3b82f6; font-weight: 700;">
+                <option value="ttc" selected>⚖️ وضع العدالة والأولوية (TTC - يحفظ ترتيب الرغبات والأسبقية)</option>
+                <option value="max_swaps">🚀 وضع تعظيم عدد التبادلات (Max Swaps - قفل أكبر عدد ممكن من السلاسل)</option>
+              </select>
+              <div class="form-help">وضع التعظيم يبحث في كل الـ 20 رغبة لإغلاق أكبر عدد من السلاسل</div>
+            </div>
+
             <div style="display: flex; flex-direction: column; justify-content: flex-end;">
               <button type="button" class="btn btn-accent" style="padding: 0.85rem;" onclick="runMatchingSimulation()">
                 ⚡ تشغيل التوفيق الآلي بالقرعة العشوائية
@@ -1358,7 +1367,7 @@
     </div>
   </footer>
 
-  <script src="app.js?v=20261128-1"></script>
+  <script src="app.js?v=20261128-2"></script>
 
   <!-- Employee Desires Modal -->
   <div id="desires-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 10000; align-items: center; justify-content: center; padding: 1rem;">

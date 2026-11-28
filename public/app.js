@@ -2562,14 +2562,18 @@ async function resetSystemData() {
 async function runMatchingSimulation() {
   const rule = document.getElementById("admin-priority-rule").value;
   const allowCycles = document.getElementById("admin-allow-cycles").value === "true";
+  const matchingModeEl = document.getElementById("admin-matching-mode");
+  const matchingMode = matchingModeEl ? matchingModeEl.value : "ttc";
 
-  showToast("جاري تشغيل خوارزمية التوفيق الآلي بحل التزاحم بالقرعة العشوائية...", "info");
+  showToast(matchingMode === "max_swaps"
+    ? "جاري تشغيل وضع تعظيم عدد التبادلات (Max Swaps) عبر الـ 20 رغبة..."
+    : "جاري تشغيل خوارزمية التوفيق الآلي (TTC) بحل التزاحم بالقرعة العشوائية...", "info");
 
   try {
     const res = await fetch("/api/admin/match", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ priorityRule: rule, allowCycles })
+      body: JSON.stringify({ priorityRule: rule, allowCycles, matchingMode })
     });
     const data = await res.json();
     if (data.success) {
@@ -2828,7 +2832,7 @@ async function saveMatchingResults() {
     const res = await fetch("/api/admin/save-match", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ priorityRule: state.latestMatchData.priorityRule })
+      body: JSON.stringify({ priorityRule: state.latestMatchData.priorityRule, matchingMode: state.latestMatchData.matchingMode || "ttc" })
     });
     const data = await res.json();
     if (data.success) {
