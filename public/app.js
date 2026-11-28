@@ -5186,9 +5186,9 @@ function setR5ModalPage(pageNum) {
   const p = Math.max(1, Math.min(47, Number(pageNum) || 1));
   window.r5ModalState.page = p;
   const img = document.getElementById('r5-plans-img');
-  const canvas = document.getElementById('r5-plans-crop-canvas');
+  const split = document.getElementById('r5-unit-split-view');
   const cap = document.getElementById('r5-modal-caption');
-  if (canvas) canvas.style.display = 'none';
+  if (split) split.style.display = 'none';
   if (img) {
     img.style.display = 'block';
     img.src = '/docs/r5-pages/page_' + String(p).padStart(2, '0') + '.jpg';
@@ -5196,23 +5196,107 @@ function setR5ModalPage(pageNum) {
   if (cap) cap.textContent = 'لوحة رقم ' + p + ' من 47';
 }
 
-function renderR5CroppedUnit(pageNum, crop, unitLabel) {
+function drawClusterPinOnCanvas(canvas, clusterPage, clusterPin, labelText, cropSatelliteOnly) {
+  if (!canvas || !clusterPage || !clusterPin) return;
+  const srcUrl = '/docs/r5-pages/page_' + String(clusterPage).padStart(2, '0') + '.jpg';
+  const loader = new Image();
+  loader.onload = function () {
+    const nw = loader.naturalWidth || 1600;
+    const nh = loader.naturalHeight || 1130;
+    // Crop to satellite aerial view on cluster page (right side: x=33%..99%, y=22%..99%) if requested
+    const sx = cropSatelliteOnly ? Math.floor(0.33 * nw) : 0;
+    const sy = cropSatelliteOnly ? Math.floor(0.22 * nh) : 0;
+    const sw = cropSatelliteOnly ? Math.floor(0.66 * nw) : nw;
+    const sh = cropSatelliteOnly ? Math.floor(0.77 * nh) : nh;
+    canvas.width = sw;
+    canvas.height = sh;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, sw, sh);
+    ctx.drawImage(loader, sx, sy, sw, sh, 0, 0, sw, sh);
+
+    // Map percentage pin (0..100 on full page) into cropped canvas coordinates
+    const px = ((clusterPin.x / 100) * nw) - sx;
+    const py = ((clusterPin.y / 100) * nh) - sy;
+
+    // Draw highlighted zone box oriented along the building's axis
+    ctx.save();
+    const angle = Math.atan2((clusterPin.ry || 0) * nh, (clusterPin.rx || 1) * nw);
+    const zoneW = Math.max(28, sw * 0.055);
+    const zoneH = Math.max(22, sh * 0.045);
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(angle);
+    ctx.fillStyle = 'rgba(239, 68, 68, 0.35)';
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = Math.max(3, sw * 0.0045);
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(-zoneW / 2, -zoneH / 2, zoneW, zoneH, 6);
+    else ctx.rect(-zoneW / 2, -zoneH / 2, zoneW, zoneH);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // Solid center pin dot
+    const r = Math.max(8, sw * 0.01);
+    ctx.beginPath();
+    ctx.arc(px, py, r, 0, Math.PI * 2);
+    ctx.fillStyle = '#dc2626';
+    ctx.fill();
+    ctx.lineWidth = Math.max(2, sw * 0.003);
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+
+    // Label pill above/below pin
+    if (labelText) {
+      const fontSize = Math.max(16, Math.round(sw * 0.022));
+      ctx.font = '800 ' + fontSize + 'px Cairo, Tahoma, Arial, sans-serif';
+      const padX = fontSize * 0.6;
+      const boxH = fontSize * 1.6;
+      const textW = ctx.measureText(labelText).width;
+      const boxW = textW + padX * 2;
+      let bx = Math.max(8, Math.min(sw - boxW - 8, px - boxW / 2));
+      let by = py - r * 1.7 - boxH;
+      if (by < 8) by = py + r * 1.7;
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(bx, by, boxW, boxH, 8);
+      else ctx.rect(bx, by, boxW, boxH);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fde047';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(labelText, bx + boxW / 2, by + boxH / 2);
+    }
+    ctx.restore();
+  };
+  loader.src = srcUrl;
+}
+
+function renderR5CroppedUnit(pageNum, crop, unitLabel, clusterPage, clusterPin, pinLabel) {
   const p = Math.max(1, Math.min(47, Number(pageNum) || 1));
   const imgEl = document.getElementById('r5-plans-img');
+  const split = document.getElementById('r5-unit-split-view');
   const canvas = document.getElementById('r5-plans-crop-canvas');
+  const pinCanvas = document.getElementById('r5-cluster-pin-canvas');
+  const pinCard = document.getElementById('r5-cluster-pin-card');
+  const pinTitle = document.getElementById('r5-cluster-pin-title');
   const cap = document.getElementById('r5-modal-caption');
-  if (!canvas || !crop || crop.length !== 4) {
+  if (!canvas || !split || !crop || crop.length !== 4) {
     setR5ModalPage(p);
     return;
   }
   if (imgEl) imgEl.style.display = 'none';
-  canvas.style.display = 'block';
-  if (cap) cap.textContent = 'عرض الشقة فقط — وحدة ' + unitLabel + ' (مقتطعة من لوحة رقم ' + p + ')';
+  split.style.display = 'flex';
+  if (cap) cap.textContent = 'عرض الشقة فقط + موقعها بالعمارة — وحدة ' + unitLabel + ' (لوحة ' + p + ')';
 
   const srcUrl = '/docs/r5-pages/page_' + String(p).padStart(2, '0') + '.jpg';
   const loader = new Image();
   loader.onload = function () {
-    // Only draw if modal is still in unit mode for this page
     if (!window.r5ModalState || window.r5ModalState.viewMode !== 'unit') return;
     const nw = loader.naturalWidth || 1600;
     const nh = loader.naturalHeight || 1130;
@@ -5227,6 +5311,14 @@ function renderR5CroppedUnit(pageNum, crop, unitLabel) {
     ctx.drawImage(loader, sx, sy, sw, sh, 0, 0, sw, sh);
   };
   loader.src = srcUrl;
+
+  if (pinCard && pinCanvas && clusterPage && clusterPin) {
+    pinCard.style.display = 'flex';
+    if (pinTitle) pinTitle.textContent = '📍 موقع الشقة في مبنى ' + clusterPin.building + ' (' + pinLabel + ')';
+    drawClusterPinOnCanvas(pinCanvas, clusterPage, clusterPin, '📍 ' + unitLabel + ' (' + pinLabel + ')', true);
+  } else if (pinCard) {
+    pinCard.style.display = 'none';
+  }
 }
 
 function openR5PlansModal() {
@@ -5258,6 +5350,8 @@ function openAptPlanModal(aptId) {
   if (!modal) return;
   const specs = typeof getR5UnitSpecs === 'function' ? getR5UnitSpecs(apt) : null;
   const crop = specs && specs.crop ? specs.crop : null;
+  const clusterPin = specs && specs.clusterPin ? specs.clusterPin : null;
+  const pinLabel = specs ? (specs.aspect + ' • ' + specs.compass) : '';
   const titleText = '📐 المخطط الهندسي: R5 - مجاورة ' + apt.neighborhood + ' - مبنى ' + apt.building + ' - وحدة ' + apt.unit_number + ' (' + (apt.floor_label || '') + ')';
   window.r5ModalState = {
     page: pages.floorPage,
@@ -5265,6 +5359,8 @@ function openAptPlanModal(aptId) {
     clusterPage: pages.clusterPage,
     aptTitle: titleText,
     crop: crop,
+    clusterPin: clusterPin,
+    pinLabel: pinLabel,
     unitLabel: apt.unit_number,
     viewMode: crop ? 'unit' : 'floor'
   };
@@ -5328,7 +5424,7 @@ function switchR5ModalView(mode) {
   setActive(btnFloor, mode === 'floor');
   setActive(btnCluster, mode === 'cluster');
 
-  if (mode === 'unit' && st.floorPage && st.crop) renderR5CroppedUnit(st.floorPage, st.crop, st.unitLabel || '');
+  if (mode === 'unit' && st.floorPage && st.crop) renderR5CroppedUnit(st.floorPage, st.crop, st.unitLabel || '', st.clusterPage, st.clusterPin, st.pinLabel || '');
   else if (mode === 'floor' && st.floorPage) setR5ModalPage(st.floorPage);
   else if (mode === 'cluster' && st.clusterPage) setR5ModalPage(st.clusterPage);
   else setR5ModalPage(1);

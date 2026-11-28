@@ -588,8 +588,17 @@
         </div>
         <div id="r5-apt-specs-banner" style="display: none; background: #ffffff; border-bottom: 1.5px solid #e2e8f0; padding: 0.55rem 1.15rem; gap: 0.6rem; flex-wrap: wrap; align-items: center; justify-content: flex-start;"></div>
         <div style="flex: 1; overflow: auto; background: #0f172a; display: flex; align-items: flex-start; justify-content: center; padding: 0.75rem;">
-          <canvas id="r5-plans-crop-canvas" style="display: none; max-width: 100%; max-height: 72vh; width: auto; height: auto; object-fit: contain; margin: auto; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.45); background: white;"></canvas>
-          <img id="r5-plans-img" src="" alt="R5 Plan" style="max-width: 100%; max-height: 72vh; width: auto; height: auto; object-fit: contain; margin: auto; border-radius: 6px; box-shadow: 0 4px 20px rgba(0,0,0,0.4); background: white;">
+          <div id="r5-unit-split-view" style="display: none; width: 100%; gap: 0.75rem; flex-wrap: wrap; align-items: stretch; justify-content: center;">
+            <div style="flex: 1 1 380px; max-width: 560px; background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 0.6rem; display: flex; flex-direction: column; align-items: center; gap: 0.45rem;">
+              <div style="font-size: 0.78rem; font-weight: 800; color: #e2e8f0; width: 100%; text-align: center;">🏠 مخطط الشقة فقط</div>
+              <canvas id="r5-plans-crop-canvas" style="max-width: 100%; max-height: 58vh; width: auto; height: auto; object-fit: contain; margin: 0 auto; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.45); background: white;"></canvas>
+            </div>
+            <div id="r5-cluster-pin-card" style="flex: 1 1 340px; max-width: 460px; background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 0.6rem; display: flex; flex-direction: column; align-items: center; gap: 0.45rem;">
+              <div id="r5-cluster-pin-title" style="font-size: 0.78rem; font-weight: 800; color: #fde047; width: 100%; text-align: center;">📍 موقع الشقة داخل العمارة والكلاستر (الاتجاه والواجهة)</div>
+              <canvas id="r5-cluster-pin-canvas" style="max-width: 100%; max-height: 58vh; width: auto; height: auto; object-fit: contain; margin: 0 auto; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.45); background: white;"></canvas>
+            </div>
+          </div>
+          <img id="r5-plans-img" src="" alt="R5 Plan" style="max-width: 100%; max-height: 64vh; width: auto; height: auto; object-fit: contain; margin: 0 auto; border-radius: 6px; box-shadow: 0 4px 20px rgba(0,0,0,0.4); background: white;">
         </div>
       </div>
     </div>
@@ -1493,8 +1502,8 @@
     </div>
   </footer>
 
-  <script src="r5-specs.js?v=20261128-6"></script>
-  <script src="app.js?v=20261128-13"></script>
+  <script src="r5-specs.js?v=20261128-9"></script>
+  <script src="app.js?v=20261128-15"></script>
 
   <!-- Employee Desires Modal -->
   <div id="desires-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 10000; align-items: center; justify-content: center; padding: 1rem;">

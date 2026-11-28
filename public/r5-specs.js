@@ -305,6 +305,82 @@
     }
   }
 
+  // [cx, cy, rx, ry, bx, by] on cluster satellite map (0..100%):
+  // center=(cx,cy), floor-plan left->right = (rx,ry), floor-plan top->bottom = (bx,by)
+  const CLUSTER_BUILDING_AXES = {
+    CL32: {
+      B01: [52, 52, 4, 7, -5, 3],
+      B02: [63, 39, 7, -2, 1, 5],
+      B03: [77, 46, 0, -9, 4, 0],
+      B04: [77, 67, -3, -7, 4, -2],
+      B05: [64, 76, 6, 6, -4, 4]
+    },
+    CL33: {
+      B01: [62, 38, -6, -2, 2, -6],
+      B02: [48, 50, -2, 7, -5, -1],
+      B03: [47, 74, 8, 0, 0, 5],
+      B04: [65, 75, 7, -2, 1, 5],
+      B05: [77, 60, -4, -7, 5, -3]
+    },
+    CL39: {
+      B01: [80, 57, -4, -7, 5, -3],
+      B02: [72, 40, -6, -4, 3, -5],
+      B03: [57, 41, 0, 8, -5, 0],
+      B04: [56, 63, 2, 8, -5, 1],
+      B05: [67, 77, 6, -4, 4, 5]
+    },
+    CL40: {
+      B01: [64, 56, 9, 3, -2, 9]
+    },
+    CL85: {
+      B01: [63, 75, 6, 3, -2, 5],
+      B02: [74, 64, -2, 8, -5, -1],
+      B03: [75, 45, 0, -6, 5, 0],
+      B04: [53, 51, -1, -8, 5, -1]
+    }
+  };
+
+  // Precompute floor-plan bounding boxes per (nh|bld|fg) so each unit's crop maps to normalized (nu, nv) in [-1, 1]
+  const FLOOR_BOUNDS = new Map();
+  for (const [nh, bld, fg, , , , , , crop] of R5_SPEC_RULES) {
+    if (!crop) continue;
+    const key = `${nh}|${bld}|${fg}`;
+    const [x, y, w, h] = crop;
+    const b = FLOOR_BOUNDS.get(key) || { minX: 100, minY: 100, maxX: 0, maxY: 0 };
+    b.minX = Math.min(b.minX, x);
+    b.minY = Math.min(b.minY, y);
+    b.maxX = Math.max(b.maxX, x + w);
+    b.maxY = Math.max(b.maxY, y + h);
+    FLOOR_BOUNDS.set(key, b);
+  }
+
+  function getClusterPin(nh, bld, fg, crop) {
+    const ax = CLUSTER_BUILDING_AXES[nh] && CLUSTER_BUILDING_AXES[nh][bld];
+    if (!ax) return null;
+    const [cx, cy, rx, ry, bx, by] = ax;
+    let nu = 0, nv = 0;
+    const fb = FLOOR_BOUNDS.get(`${nh}|${bld}|${fg}`);
+    if (fb && crop) {
+      const spanX = Math.max(10, fb.maxX - fb.minX);
+      const spanY = Math.max(10, fb.maxY - fb.minY);
+      const ucx = crop[0] + crop[2] / 2;
+      const ucy = crop[1] + crop[3] / 2;
+      nu = ((ucx - fb.minX) / spanX) * 2 - 1;
+      nv = ((ucy - fb.minY) / spanY) * 2 - 1;
+    }
+    return {
+      x: Math.round((cx + nu * rx + nv * bx) * 10) / 10,
+      y: Math.round((cy + nu * ry + nv * by) * 10) / 10,
+      cx,
+      cy,
+      rx,
+      ry,
+      bx,
+      by,
+      building: bld
+    };
+  }
+
   function normalizeR5UnitKey(unitNumber) {
     let s = String(unitNumber || '').toUpperCase().trim();
     s = s.replace(/^F-?/, '');
@@ -350,7 +426,8 @@
       northSouth,
       bedrooms: hit.bedrooms,
       bathrooms: hit.bathrooms,
-      crop: hit.crop || null
+      crop: hit.crop || null,
+      clusterPin: getClusterPin(nh, bld, fg, hit.crop)
     };
   }
 
