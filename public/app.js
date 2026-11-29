@@ -5491,14 +5491,33 @@ function calculateUnitInstallments(totalPrice) {
     const totalPaidRemaining = monthlyInstallment * months;
     const totalInterest = totalPaidRemaining - remaining75;
     return {
+      label: `${years} سنوات`,
       years,
       months,
       insurance,
       completionWithIns,
       monthlyInstallment,
       totalPaidRemaining,
-      totalInterest
+      totalInterest,
+      isSixMonths: false
     };
+  });
+
+  // Add "نقدي خلال 6 أشهر (بدون فوائد)" plan from Excel sheet (1-year insurance, 6 checks: 1-5 = 7yr installment, 6th = remainder)
+  const ins6m = 2.8 * (remaining75 / 1000) * 1;
+  const p7Monthly = plans[0].monthlyInstallment;
+  const sixthCheck = Math.max(0, remaining75 - p7Monthly * 5);
+  plans.unshift({
+    label: '6 شهور (بدون فوائد)',
+    years: 0.5,
+    months: 6,
+    insurance: ins6m,
+    completionWithIns: completionBeforeIns + ins6m,
+    monthlyInstallment: p7Monthly,
+    sixthCheck,
+    totalPaidRemaining: remaining75,
+    totalInterest: 0,
+    isSixMonths: true
   });
 
   return {
@@ -5566,7 +5585,7 @@ function openInstallmentsModal(aptId) {
 
     <div style="background: white; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden;">
       <div style="padding: 0.75rem 1rem; background: #f1f5f9; border-bottom: 1px solid #cbd5e1; font-weight: 800; color: #0f172a; font-size: 0.92rem;">
-        📅 أنظمة تقسيط الـ 75% المتبقية (7 / 10 / 15 / 20 سنة):
+        📅 أنظمة تقسيط الـ 75% المتبقية (6 شهور / 7 / 10 / 15 / 20 سنة):
       </div>
       <div style="overflow-x: auto;">
         <table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: center;">
@@ -5583,11 +5602,15 @@ function openInstallmentsModal(aptId) {
           <tbody>
             ${calc.plans.map(p => `
               <tr style="border-bottom: 1px solid #e2e8f0;">
-                <td style="padding: 0.6rem; font-weight: 800; color: #0f172a;">${p.years} سنوات</td>
+                <td style="padding: 0.6rem; font-weight: 800; color: #0f172a;">${p.label}</td>
                 <td style="padding: 0.6rem; color: #475569;">${p.months} شهر</td>
                 <td style="padding: 0.6rem; color: #475569;">${fmt(p.insurance)} ج.م</td>
                 <td style="padding: 0.6rem; font-weight: 800; color: #047857;">${fmt(p.completionWithIns)} ج.م</td>
-                <td style="padding: 0.6rem; font-weight: 900; font-size: 0.92rem; color: #1d4ed8; background: #eff6ff;">${fmt(p.monthlyInstallment)} ج.م / شهر</td>
+                <td style="padding: 0.6rem; font-weight: 900; font-size: ${p.isSixMonths ? '0.8rem' : '0.92rem'}; color: #1d4ed8; background: #eff6ff;">
+                  ${p.isSixMonths
+                    ? `شيك 1–5: ${fmt(p.monthlyInstallment)} ج.م<br><span style="font-size:0.74rem;color:#475569;">الشيك السادس: ${fmt(p.sixthCheck)} ج.م</span>`
+                    : `${fmt(p.monthlyInstallment)} ج.م / شهر`}
+                </td>
                 <td style="padding: 0.6rem; color: #64748b;">${fmt(p.totalInterest)} ج.م</td>
               </tr>
             `).join('')}
