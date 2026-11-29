@@ -1539,11 +1539,11 @@ function renderCatalog() {
                 💬 لم يكتب شروطاً خاصة (تواصل معه لمعرفة رغبته)
               </div>
             `}
-            <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
-              <button type="button" class="btn-whatsapp" onclick="handleDirectWhatsApp(${apt.id})">
-                💬 واتساب مباشر
+            <div style="display: flex; gap: 0.35rem; flex-wrap: nowrap; align-items: center;">
+              <button type="button" class="btn-whatsapp" onclick="handleDirectWhatsApp(${apt.id})" style="flex: 1; white-space: nowrap; justify-content: center; padding: 5px 6px; font-size: 0.75rem;">
+                💬 واتساب
               </button>
-              <button type="button" class="btn-call" onclick="handleDirectCall(${apt.id})">
+              <button type="button" class="btn-call" onclick="handleDirectCall(${apt.id})" style="flex: 1; white-space: nowrap; justify-content: center; padding: 5px 6px; font-size: 0.75rem;">
                 📞 ${apt.owner_phone}
               </button>
             </div>
