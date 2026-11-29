@@ -5686,7 +5686,19 @@ function renderLotteryTable() {
     'KEPT_ORIGINAL': 'محتفظ بالشقة'
   };
 
+  // Fallback map from state.apartments in case backend /api/lottery-results hasn't been restarted
+  const aptPhoneByProp = new Map();
+  const aptPhoneByUnit = new Map();
+  (state.apartments || []).forEach(function(a) {
+    if (a.owner_phone) {
+      if (a.national_property_id) aptPhoneByProp.set(String(a.national_property_id).trim(), a.owner_phone);
+      const uKey = `${a.district}|${a.neighborhood}|${a.building}|${a.unit_number}`.toUpperCase();
+      aptPhoneByUnit.set(uKey, a.owner_phone);
+    }
+  });
+
   const rowsHtml = filtered.map(function(r) {
+    const resolvedPhone = r.phone || aptPhoneByProp.get(String(r.national_property_id || '').trim()) || aptPhoneByUnit.get(`${r.district}|${r.neighborhood}|${r.building}|${r.unit}`.toUpperCase()) || null;
     const distBadge = r.district === 'R3'
       ? '<span class="badge-r3" style="font-size:0.7rem;padding:1px 6px;">R3</span>'
       : '<span class="badge-r5" style="font-size:0.7rem;padding:1px 6px;">R5</span>';
@@ -5696,8 +5708,8 @@ function renderLotteryTable() {
       ? '<span style="background:#dcfce7;color:#166534;border:1px solid #86efac;padding:2px 8px;border-radius:12px;font-weight:800;font-size:0.74rem;display:inline-block;white-space:nowrap;">✅ مسجل (' + (statusLabels[r.swapStatus] || 'مسجل') + ')</span>'
       : '<span style="background:#f1f5f9;color:#64748b;border:1px solid #cbd5e1;padding:2px 8px;border-radius:12px;font-weight:700;font-size:0.74rem;display:inline-block;white-space:nowrap;">⏳ لم يسجل بعد</span>';
 
-    const phoneHtml = (r.isRegistered && r.phone)
-      ? '<a href="tel:' + escapeHtml(r.phone) + '" style="color:#0369a1;font-weight:800;font-size:0.78rem;text-decoration:none;white-space:nowrap;direction:ltr;unicode-bidi:embed;">📞 ' + escapeHtml(r.phone) + '</a>'
+    const phoneHtml = (r.isRegistered && resolvedPhone)
+      ? '<a href="tel:' + escapeHtml(resolvedPhone) + '" style="color:#0369a1;font-weight:800;font-size:0.78rem;text-decoration:none;white-space:nowrap;direction:ltr;unicode-bidi:embed;">📞 ' + escapeHtml(resolvedPhone) + '</a>'
       : '<span style="color:#94a3b8;font-size:0.76rem;">—</span>';
 
     const rowBg = r.isRegistered ? 'background:#f0fdf4;' : '';
