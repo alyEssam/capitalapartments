@@ -1347,7 +1347,10 @@ function onCatalogStatusFilterChanged() {
 }
 
 function onCatalogSearch() {
-  state.catalogQuery = document.getElementById("catalog-search").value.toLowerCase().trim();
+  const raw = document.getElementById("catalog-search").value || '';
+  // Normalize Arabic-Indic digits (٠-٩) to ASCII (0-9) for mobile keyboards
+  const normalized = raw.replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+  state.catalogQuery = normalized.toLowerCase().trim();
   state.catalogPage = 1;
   renderCatalog();
 }

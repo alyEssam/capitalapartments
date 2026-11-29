@@ -445,7 +445,7 @@
             <button type="button" class="btn btn-primary btn-sm" onclick="openR5PlansModal()" style="background: #7c3aed; border-color: #6d28d9; font-weight: 800; padding: 0.45rem 0.9rem; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 5px;">
               📐 رسومات R5 Plans
             </button>
-            <input type="text" id="catalog-search" class="form-control" placeholder="بحث بالعمارة، الوحدة، أو رغبة الموظف (متكرر، R3، 150م)..." style="width: 270px;" oninput="onCatalogSearch()">
+            <input type="search" id="catalog-search" class="form-control" placeholder="بحث بالعمارة، الوحدة، أو رغبة الموظف (متكرر، R3، 150م)..." style="width: 270px;" oninput="onCatalogSearch()" onkeyup="onCatalogSearch()" onchange="onCatalogSearch()">
             <div style="display: flex; align-items: center; gap: 0.4rem; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 3px 8px;">
               <label for="catalog-sort-select" style="font-size: 0.8rem; font-weight: 700; color: #475569; white-space: nowrap; margin: 0;">ترتيب العرض:</label>
               <select id="catalog-sort-select" class="form-select" onchange="onCatalogSortChanged(this.value)" style="font-weight: 700; font-size: 0.82rem; color: #1e3a8a; border: 1.5px solid #93c5fd; border-radius: 6px; padding: 4px 8px; min-width: 215px; cursor: pointer;">
@@ -1521,7 +1521,7 @@
   </footer>
 
   <script src="r5-specs.js?v=20261128-10"></script>
-  <script src="app.js?v=20261129-3"></script>
+  <script src="app.js?v=20261129-4"></script>
 
   <!-- Employee Desires Modal -->
   <div id="desires-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 10000; align-items: center; justify-content: center; padding: 1rem;">
