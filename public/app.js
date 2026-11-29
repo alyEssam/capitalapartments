@@ -5450,18 +5450,21 @@ function closeR5PlansModal() {
 // ========================================================
 // APARTMENT INSTALLMENTS & COMPLETION CALCULATOR MODAL
 // ========================================================
-function calculateUnitInstallments(totalPrice) {
+function calculateUnitInstallments(totalPrice, extraDownPayment = 0) {
   const P_total = Number(totalPrice) || 0;
   const bookingDeposit = 500000;
+  const maxExtra = Math.max(0, P_total * 0.75);
+  const extra = Math.min(maxExtra, Math.max(0, Number(extraDownPayment) || 0));
+
   const downPayment25 = P_total * 0.25;
   const adminFee = P_total * 0.005;       // 0.5% مصاريف إدارية
   const trusteesFee = P_total * 0.005;    // 0.5% مجلس الأمناء
   const maintenanceDep = P_total * 0.05;  // 5% وديعة الصيانة
   const firstYearMaint = P_total * 0.005; // 0.5% صيانة السنة الأولى
   const totalFees = adminFee + trusteesFee + maintenanceDep + firstYearMaint; // 6.5%
-  const completionBeforeIns = downPayment25 + totalFees - bookingDeposit;
+  const completionBeforeIns = downPayment25 + totalFees - bookingDeposit + extra;
 
-  const remaining75 = P_total * 0.75;
+  const remaining75 = Math.max(0, P_total * 0.75 - extra);
 
   // Tiered annual interest on remaining 75% (from Excel sheet)
   const tiers = [
@@ -5503,18 +5506,15 @@ function calculateUnitInstallments(totalPrice) {
     };
   });
 
-  // Add "نقدي خلال 6 أشهر (بدون فوائد)" plan from Excel sheet (1-year insurance, 6 checks: 1-5 = 7yr installment, 6th = remainder)
+  // Add "6 شهور (بدون فوائد)" plan: equal 6 monthly installments (remaining / 6) with 1-year insurance
   const ins6m = 2.8 * (remaining75 / 1000) * 1;
-  const p7Monthly = plans[0].monthlyInstallment;
-  const sixthCheck = Math.max(0, remaining75 - p7Monthly * 5);
   plans.unshift({
     label: '6 شهور (بدون فوائد)',
     years: 0.5,
     months: 6,
     insurance: ins6m,
     completionWithIns: completionBeforeIns + ins6m,
-    monthlyInstallment: p7Monthly,
-    sixthCheck,
+    monthlyInstallment: remaining75 / 6,
     totalPaidRemaining: remaining75,
     totalInterest: 0,
     isSixMonths: true
@@ -5522,6 +5522,7 @@ function calculateUnitInstallments(totalPrice) {
 
   return {
     totalPrice: P_total,
+    extraDownPayment: extra,
     bookingDeposit,
     downPayment25,
     adminFee,
@@ -5543,14 +5544,58 @@ function openInstallmentsModal(aptId) {
   const bodyEl = document.getElementById('inst-modal-body');
   if (!apt || !modal || !bodyEl) return;
 
-  const calc = calculateUnitInstallments(apt.total_price);
-  const fmt = n => Math.round(n).toLocaleString('ar-EG');
-
+  window.currentInstApt = apt;
   if (titleEl) {
     titleEl.textContent = `💰 تفاصيل الاستكمال والأقساط: ${apt.district} - مجاورة ${apt.neighborhood} - مبنى ${apt.building} - وحدة ${apt.unit_number} (${apt.area} م²)`;
   }
+  renderInstallmentsModalBody(apt, 0);
+  modal.style.display = 'flex';
+}
 
+function recalcInstallmentsModal() {
+  const apt = window.currentInstApt;
+  const inp = document.getElementById('inst-extra-downpayment');
+  if (!apt || !inp) return;
+  const raw = String(inp.value || '').replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+  const extra = Math.max(0, Number(raw) || 0);
+  renderInstallmentsModalBody(apt, extra);
+}
+
+function renderInstallmentsModalBody(apt, extraDownPayment) {
+  const bodyEl = document.getElementById('inst-modal-body');
+  if (!bodyEl) return;
+  const calc = calculateUnitInstallments(apt.total_price, extraDownPayment);
+  const fmt = n => Math.round(n).toLocaleString('ar-EG');
+
+  const extraInputVal = extraDownPayment > 0 ? extraDownPayment : '';
   bodyEl.innerHTML = `
+    <div style="background: #fffbeb; border: 1.5px solid #fcd34d; border-radius: 10px; padding: 0.75rem 1rem; margin-bottom: 0.9rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.6rem;">
+      <div>
+        <div style="font-weight: 800; color: #92400e; font-size: 0.88rem;">💵 هل تنوي دفع مبلغ إضافي في المقدم (زيادة عن المطلوب)؟</div>
+        <div style="font-size: 0.75rem; color: #b45309;">أي مبلغ إضافي هنا يُخصم مباشرة من الـ 75% المتبقية ويقلل القسط الشهري والفائدة</div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 0.4rem;">
+        <input type="number" id="inst-extra-downpayment" class="form-control" min="0" step="10000" placeholder="مثلاً: 200000" value="${extraInputVal}" oninput="recalcInstallmentsModal()" style="width: 170px; font-weight: 800; text-align: center; border-color: #f59e0b;">
+        <span style="font-weight: 800; color: #92400e; font-size: 0.82rem;">ج.م</span>
+      </div>
+    </div>
+
+    <div id="inst-dynamic-results">
+      ${buildInstallmentsResultsHtml(apt, calc, fmt)}
+    </div>
+  `;
+  // Keep focus at end of input when typing
+  const inp = document.getElementById('inst-extra-downpayment');
+  if (inp && extraDownPayment > 0) {
+    inp.focus();
+    const v = inp.value;
+    inp.value = '';
+    inp.value = v;
+  }
+}
+
+function buildInstallmentsResultsHtml(apt, calc, fmt) {
+  return `
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; margin-bottom: 1rem;">
       <div style="background: white; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 0.85rem;">
         <div style="font-size: 0.78rem; color: #64748b; font-weight: 700;">إجمالي ثمن الوحدة</div>
@@ -5559,13 +5604,13 @@ function openInstallmentsModal(aptId) {
       </div>
 
       <div style="background: linear-gradient(135deg, #ecfdf5, #d1fae5); border: 1.5px solid #10b981; border-radius: 10px; padding: 0.85rem;">
-        <div style="font-size: 0.78rem; color: #065f46; font-weight: 800;">المتبقي لاستكمال الـ 25% والرسوم (قبل التأمين)</div>
+        <div style="font-size: 0.78rem; color: #065f46; font-weight: 800;">المتبقي للاستكمال (قبل التأمين)</div>
         <div style="font-size: 1.3rem; font-weight: 900; color: #047857; margin-top: 2px;">${fmt(calc.completionBeforeIns)} ج.م</div>
-        <div style="font-size: 0.73rem; color: #065f46; margin-top: 2px;">بعد خصم 500,000 ج.م جدية حجز مسددة</div>
+        <div style="font-size: 0.73rem; color: #065f46; margin-top: 2px;">بعد خصم 500,000 ج.م جدية حجز${calc.extraDownPayment > 0 ? ` + ${fmt(calc.extraDownPayment)} زيادة` : ''}</div>
       </div>
 
       <div style="background: #eff6ff; border: 1.5px solid #93c5fd; border-radius: 10px; padding: 0.85rem;">
-        <div style="font-size: 0.78rem; color: #1e40af; font-weight: 800;">المبلغ المتبقي للتقسيط (75% من الثمن)</div>
+        <div style="font-size: 0.78rem; color: #1e40af; font-weight: 800;">المبلغ المتبقي للتقسيط</div>
         <div style="font-size: 1.25rem; font-weight: 900; color: #1d4ed8; margin-top: 2px;">${fmt(calc.remaining75)} ج.م</div>
         <div style="font-size: 0.73rem; color: #1e40af; margin-top: 2px;">الفائدة السنوية المرجحة: ${(calc.annualRate * 100).toFixed(2)}%</div>
       </div>
@@ -5585,7 +5630,7 @@ function openInstallmentsModal(aptId) {
 
     <div style="background: white; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden;">
       <div style="padding: 0.75rem 1rem; background: #f1f5f9; border-bottom: 1px solid #cbd5e1; font-weight: 800; color: #0f172a; font-size: 0.92rem;">
-        📅 أنظمة تقسيط الـ 75% المتبقية (6 شهور / 7 / 10 / 15 / 20 سنة):
+        📅 أنظمة تقسيط المبلغ المتبقي (6 شهور / 7 / 10 / 15 / 20 سنة):
       </div>
       <div style="overflow-x: auto;">
         <table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: center;">
@@ -5606,11 +5651,7 @@ function openInstallmentsModal(aptId) {
                 <td style="padding: 0.6rem; color: #475569;">${p.months} شهر</td>
                 <td style="padding: 0.6rem; color: #475569;">${fmt(p.insurance)} ج.م</td>
                 <td style="padding: 0.6rem; font-weight: 800; color: #047857;">${fmt(p.completionWithIns)} ج.م</td>
-                <td style="padding: 0.6rem; font-weight: 900; font-size: ${p.isSixMonths ? '0.8rem' : '0.92rem'}; color: #1d4ed8; background: #eff6ff;">
-                  ${p.isSixMonths
-                    ? `شيك 1–5: ${fmt(p.monthlyInstallment)} ج.م<br><span style="font-size:0.74rem;color:#475569;">الشيك السادس: ${fmt(p.sixthCheck)} ج.م</span>`
-                    : `${fmt(p.monthlyInstallment)} ج.م / شهر`}
-                </td>
+                <td style="padding: 0.6rem; font-weight: 900; font-size: 0.92rem; color: #1d4ed8; background: #eff6ff;">${fmt(p.monthlyInstallment)} ج.م / شهر</td>
                 <td style="padding: 0.6rem; color: #64748b;">${fmt(p.totalInterest)} ج.م</td>
               </tr>
             `).join('')}
@@ -5619,8 +5660,6 @@ function openInstallmentsModal(aptId) {
       </div>
     </div>
   `;
-
-  modal.style.display = 'flex';
 }
 
 function closeInstallmentsModal() {
