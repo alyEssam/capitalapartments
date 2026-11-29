@@ -5195,14 +5195,14 @@ function setR5ModalPage(pageNum) {
   if (split) split.style.display = 'none';
   if (img) {
     img.style.display = 'block';
-    img.src = '/docs/r5-pages/page_' + String(p).padStart(2, '0') + '.jpg';
+    img.src = 'docs/r5-pages/page_' + String(p).padStart(2, '0') + '.jpg';
   }
   if (cap) cap.textContent = 'لوحة رقم ' + p + ' من 47';
 }
 
 function drawClusterPinOnCanvas(canvas, clusterPage, clusterPin, labelText, cropSatelliteOnly) {
   if (!canvas || !clusterPage || !clusterPin) return;
-  const srcUrl = '/docs/r5-pages/page_' + String(clusterPage).padStart(2, '0') + '.jpg';
+  const srcUrl = 'docs/r5-pages/page_' + String(clusterPage).padStart(2, '0') + '.jpg';
   const loader = new Image();
   loader.onload = function () {
     const nw = loader.naturalWidth || 1600;
@@ -5298,7 +5298,7 @@ function renderR5CroppedUnit(pageNum, crop, unitLabel, clusterPage, clusterPin, 
   split.style.display = 'flex';
   if (cap) cap.textContent = 'عرض الشقة فقط + موقعها بالعمارة — وحدة ' + unitLabel + ' (لوحة ' + p + ')';
 
-  const srcUrl = '/docs/r5-pages/page_' + String(p).padStart(2, '0') + '.jpg';
+  const srcUrl = 'docs/r5-pages/page_' + String(p).padStart(2, '0') + '.jpg';
   const loader = new Image();
   loader.onload = function () {
     if (!window.r5ModalState || window.r5ModalState.viewMode !== 'unit') return;
