@@ -1367,10 +1367,9 @@ function renderCatalog() {
   const query = state.catalogQuery;
 
   const selectedPrefIds = new Set((state.preferences || []).map(p => Number(p.id || p.apartment_id)));
-  if (state.selectedAptId) selectedPrefIds.add(Number(state.selectedAptId));
 
   let filtered = state.apartments.filter(a => {
-    // Hide apartments already added to user's preferences or user's own apartment
+    // Hide apartments already added to user's preferences (keep user's own apartment visible for plans & installments)
     if (selectedPrefIds.has(Number(a.id))) return false;
     if (state.catalogDistrict !== 'all' && a.district !== state.catalogDistrict) return false;
     if (state.catalogNeighborhood && a.neighborhood !== state.catalogNeighborhood) return false;
