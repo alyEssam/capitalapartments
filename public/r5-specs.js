@@ -444,9 +444,21 @@
     const overrideAspect = APPROVED_ASPECT_OVERRIDES[`${nh}|${bld}|${unitNorm}`];
     const finalAspect = overrideAspect || hit.aspect;
     let finalCompass = hit.compass || '';
-    if (nh === 'CL32' && bld === 'B02' && fg === 'G') {
-      if (unitNorm === 'F-3' || unitNorm === 'F-4') finalCompass = 'بحري';
-      else if (unitNorm === 'F-5' || unitNorm === 'F-6') finalCompass = 'قبلي';
+    if (overrideAspect && overrideAspect !== hit.aspect) {
+      finalCompass = finalCompass
+        .replace(/بحري/g, '__N__')
+        .replace(/قبلي/g, 'بحري')
+        .replace(/__N__/g, 'قبلي')
+        .replace(/شرقي/g, '__E__')
+        .replace(/غربي/g, 'شرقي')
+        .replace(/__E__/g, 'غربي');
+    }
+    if (nh === 'CL32' && bld === 'B02') {
+      if (finalAspect === 'أمامي' && finalCompass.includes('قبلي')) {
+        finalCompass = finalCompass.replace(/قبلي/g, 'بحري');
+      } else if (finalAspect === 'خلفي' && finalCompass.includes('بحري')) {
+        finalCompass = finalCompass.replace(/بحري/g, 'قبلي');
+      }
     }
 
     const aspectLabel =
