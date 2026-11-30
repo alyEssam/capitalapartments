@@ -22,7 +22,7 @@
 
     ['CL32', 'B02', 'G', ['1'], 'أمامي', 'بحري غربي', 3, 3, [20, 11, 31, 38]],
     ['CL32', 'B02', 'G', ['2'], 'أمامي', 'بحري غربي', 3, 3, [9, 26, 28, 41]],
-    ['CL32', 'B02', 'G', ['3'], 'أمامي', 'قبلي', 2, 2, [42, 57, 23, 29]],
+    ['CL32', 'B02', 'G', ['3'], 'أمامي', 'قبلي', 2, 2, [42, 57, 23, 29], [64.0, 34.0]],
     ['CL32', 'B02', 'G', ['4'], 'خلفي', 'قبلي', 3, 2, [62, 56, 23, 27]],
     ['CL32', 'B02', 'G', ['5'], 'أمامي', 'بحري', 3, 2, [61, 33, 23, 27]],
     ['CL32', 'B02', 'G', ['6'], 'أمامي', 'بحري', 2, 2, [48, 31, 17, 27]],
@@ -293,14 +293,15 @@
   ];
 
   const SPEC_MAP = new Map();
-  for (const [nh, bld, fg, units, aspect, compass, bedrooms, bathrooms, crop] of R5_SPEC_RULES) {
+  for (const [nh, bld, fg, units, aspect, compass, bedrooms, bathrooms, crop, pinOverride] of R5_SPEC_RULES) {
     for (const u of units) {
       SPEC_MAP.set(`${nh}|${bld}|${fg}|${String(u).toUpperCase()}`, {
         aspect,
         compass,
         bedrooms,
         bathrooms,
-        crop
+        crop,
+        pinOverride: pinOverride || null
       });
     }
   }
@@ -354,10 +355,23 @@
     FLOOR_BOUNDS.set(key, b);
   }
 
-  function getClusterPin(nh, bld, fg, crop) {
+  function getClusterPin(nh, bld, fg, crop, pinOverride) {
     const ax = CLUSTER_BUILDING_AXES[nh] && CLUSTER_BUILDING_AXES[nh][bld];
     if (!ax) return null;
     const [cx, cy, rx, ry, bx, by] = ax;
+    if (Array.isArray(pinOverride) && pinOverride.length === 2) {
+      return {
+        x: pinOverride[0],
+        y: pinOverride[1],
+        cx,
+        cy,
+        rx,
+        ry,
+        bx,
+        by,
+        building: bld
+      };
+    }
     let nu = 0, nv = 0;
     const fb = FLOOR_BOUNDS.get(`${nh}|${bld}|${fg}`);
     if (fb && crop) {
@@ -427,7 +441,7 @@
       bedrooms: hit.bedrooms,
       bathrooms: hit.bathrooms,
       crop: hit.crop || null,
-      clusterPin: getClusterPin(nh, bld, fg, hit.crop)
+      clusterPin: getClusterPin(nh, bld, fg, hit.crop, hit.pinOverride)
     };
   }
 
