@@ -422,21 +422,50 @@
 
     if (!hit) return null;
 
+    // Approved aspect overrides from user's verified R5 Excel (وحدات_R5_من_جدولك_مطابقة_لكراسة_الشروط.xlsx)
+    const APPROVED_ASPECT_OVERRIDES = {
+      'CL32|B01|F-2': 'خلفي',
+      'CL32|B01|F-11': 'أمامي', 'CL32|B01|F-19': 'أمامي', 'CL32|B01|F-27': 'أمامي',
+      'CL32|B01|F-35': 'أمامي', 'CL32|B01|F-43': 'أمامي', 'CL32|B01|F-51': 'أمامي', 'CL32|B01|F-59': 'أمامي',
+      'CL32|B02|F-2': 'أمامي', 'CL32|B02|F-12': 'أمامي', 'CL32|B02|F-19': 'أمامي',
+      'CL32|B02|F-26': 'أمامي', 'CL32|B02|F-33': 'أمامي', 'CL32|B02|F-40': 'أمامي',
+      'CL33|B01|F-8': 'خلفي', 'CL33|B01|F-26': 'خلفي', 'CL33|B01|F-34': 'خلفي', 'CL33|B01|F-66': 'خلفي',
+      'CL33|B01|F-13': 'أمامي', 'CL33|B01|F-21': 'أمامي', 'CL33|B01|F-29': 'أمامي',
+      'CL33|B01|F-37': 'أمامي', 'CL33|B01|F-45': 'أمامي', 'CL33|B01|F-53': 'أمامي', 'CL33|B01|F-61': 'أمامي',
+      'CL33|B02|F-2': 'أمامي',
+      'CL39|B01|F-1': 'خلفي', 'CL39|B01|F-6': 'خلفي', 'CL39|B01|F-14': 'خلفي', 'CL39|B01|F-22': 'خلفي', 'CL39|B01|F-54': 'خلفي',
+      'CL39|B01|F-4': 'أمامي', 'CL39|B01|F-19': 'أمامي', 'CL39|B01|F-27': 'أمامي',
+      'CL39|B01|F-35': 'أمامي', 'CL39|B01|F-43': 'أمامي', 'CL39|B01|F-51': 'أمامي', 'CL39|B01|F-59': 'أمامي',
+      'CL39|B02|F-2': 'أمامي', 'CL39|B02|F-12': 'أمامي', 'CL39|B02|F-19': 'أمامي',
+      'CL39|B02|F-26': 'أمامي', 'CL39|B02|F-33': 'أمامي', 'CL39|B02|F-40': 'أمامي'
+    };
+
+    const unitNorm = String(apt.unit_number || '').toUpperCase().trim().replace(/^F-?0*(\d+)/, 'F-$1');
+    const overrideAspect = APPROVED_ASPECT_OVERRIDES[`${nh}|${bld}|${unitNorm}`];
+    const finalAspect = overrideAspect || hit.aspect;
+    let finalCompass = hit.compass;
+    if (overrideAspect && overrideAspect !== hit.aspect) {
+      const ax = CLUSTER_BUILDING_AXES[nh] && CLUSTER_BUILDING_AXES[nh][bld];
+      if (ax) {
+        finalCompass = finalAspect === 'أمامي' ? ax.front : ax.back;
+      }
+    }
+
     const aspectLabel =
-      hit.aspect === 'أمامي'
+      finalAspect === 'أمامي'
         ? 'أمامي (على واجهة العمارة)'
         : 'خلفي (على الجاردن)';
 
     let northSouth = 'بحري / قبلي';
-    if (hit.compass.includes('بحري')) northSouth = 'بحري';
-    else if (hit.compass.includes('قبلي')) northSouth = 'قبلي';
-    else if (hit.compass === 'شرقي') northSouth = 'شرقي (محايد)';
-    else if (hit.compass === 'غربي') northSouth = 'غربي (محايد)';
+    if (finalCompass.includes('بحري')) northSouth = 'بحري';
+    else if (finalCompass.includes('قبلي')) northSouth = 'قبلي';
+    else if (finalCompass === 'شرقي') northSouth = 'شرقي (محايد)';
+    else if (finalCompass === 'غربي') northSouth = 'غربي (محايد)';
 
     return {
-      aspect: hit.aspect,
+      aspect: finalAspect,
       aspectLabel,
-      compass: hit.compass,
+      compass: finalCompass,
       northSouth,
       bedrooms: hit.bedrooms,
       bathrooms: hit.bathrooms,
