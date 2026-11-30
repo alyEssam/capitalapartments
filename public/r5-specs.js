@@ -443,7 +443,11 @@
     const unitNorm = String(apt.unit_number || '').toUpperCase().trim().replace(/^F-?0*(\d+)/, 'F-$1');
     const overrideAspect = APPROVED_ASPECT_OVERRIDES[`${nh}|${bld}|${unitNorm}`];
     const finalAspect = overrideAspect || hit.aspect;
-    const finalCompass = hit.compass || '';
+    let finalCompass = hit.compass || '';
+    if (nh === 'CL32' && bld === 'B02' && fg === 'G') {
+      if (unitNorm === 'F-3' || unitNorm === 'F-4') finalCompass = 'بحري';
+      else if (unitNorm === 'F-5' || unitNorm === 'F-6') finalCompass = 'قبلي';
+    }
 
     const aspectLabel =
       finalAspect === 'أمامي'
