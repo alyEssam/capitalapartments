@@ -443,13 +443,7 @@
     const unitNorm = String(apt.unit_number || '').toUpperCase().trim().replace(/^F-?0*(\d+)/, 'F-$1');
     const overrideAspect = APPROVED_ASPECT_OVERRIDES[`${nh}|${bld}|${unitNorm}`];
     const finalAspect = overrideAspect || hit.aspect;
-    let finalCompass = hit.compass;
-    if (overrideAspect && overrideAspect !== hit.aspect) {
-      const ax = CLUSTER_BUILDING_AXES[nh] && CLUSTER_BUILDING_AXES[nh][bld];
-      if (ax) {
-        finalCompass = finalAspect === 'أمامي' ? ax.front : ax.back;
-      }
-    }
+    const finalCompass = hit.compass || '';
 
     const aspectLabel =
       finalAspect === 'أمامي'
