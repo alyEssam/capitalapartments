@@ -1519,15 +1519,42 @@ function renderCatalog() {
       const recA = recMap.get(Number(a.id));
       const recB = recMap.get(Number(b.id));
 
+      const desText = (document.getElementById('reg-desired-notes')?.value || state.currentUser?.swap_desired_notes || '').toLowerCase();
+      const undesText = (document.getElementById('reg-undesired-notes')?.value || state.currentUser?.swap_undesired_notes || '').toLowerCase();
+      const myArea = state.apartments.find(x => Number(x.id) === Number(state.selectedAptId))?.area || 0;
+
+      const getNotesBonus = (apt) => {
+        let bonus = 0;
+        if (desText.includes('r5') || desText.includes('جاردن')) {
+          if (apt.district === 'R5') bonus += 200;
+        }
+        if (desText.includes('r3')) {
+          if (apt.district === 'R3') bonus += 200;
+        }
+        if (desText.includes('متكرر') && apt.floor >= 1 && apt.floor < 7) bonus += 100;
+        if (desText.includes('أرضي') && apt.floor === 0) bonus += 100;
+        if (desText.includes('أخير') && apt.floor >= 5) bonus += 100;
+        if (desText.includes('140 - 160') && apt.area >= 140 && apt.area <= 160) bonus += 50;
+        if (desText.includes('170 - 173') && apt.area >= 170 && apt.area <= 175) bonus += 50;
+        if (desText.includes('أكبر من شقتي') && myArea > 0 && apt.area > myArea) bonus += 50;
+
+        if ((undesText.includes('r3') || undesText.includes('لا أرغب في r3')) && apt.district === 'R3') bonus -= 200;
+        if ((undesText.includes('r5') || undesText.includes('لا أرغب في r5')) && apt.district === 'R5') bonus -= 200;
+        if (undesText.includes('الأرضي') && apt.floor === 0) bonus -= 200;
+        if (undesText.includes('الأخير') && apt.floor >= 5) bonus -= 200;
+        return bonus;
+      };
+
       const getSmartWeight = (apt, rec) => {
+        const notesBonus = getNotesBonus(apt);
         if (rec) {
           const base = rec.isMutualMatch ? 3000 : 2000;
-          return base + (rec.matchScore || 0) + (rec.isNewMatch ? 20 : 0);
+          return base + (rec.matchScore || 0) + (rec.isNewMatch ? 20 : 0) + notesBonus;
         }
-        if (apt.owner_name && apt.owner_swap_status === 'WANTS_SWAP') return 1000;
-        if (apt.owner_name && apt.owner_swap_status === 'AGREED_DIRECT') return 500;
-        if (apt.owner_name) return 300;
-        return 0; // Unregistered booklet unit
+        if (apt.owner_name && apt.owner_swap_status === 'WANTS_SWAP') return 1000 + notesBonus;
+        if (apt.owner_name && apt.owner_swap_status === 'AGREED_DIRECT') return 500 + notesBonus;
+        if (apt.owner_name) return 300 + notesBonus;
+        return notesBonus; // Unregistered booklet unit
       };
 
       const wA = getSmartWeight(a, recA);
