@@ -534,6 +534,12 @@
               <option value="3">3 غرف مقفولة (+ ريسبشن)</option>
             </select>
 
+            <select id="catalog-aspect-filter" class="form-select" style="width: auto; font-size: 0.85rem; display: none;" onchange="onCatalogAspectChanged()">
+              <option value="">🧭 الاتجاه (الكل)</option>
+              <option value="أمامي">أمامي (على واجهة العمارة)</option>
+              <option value="خلفي">خلفي (على الجاردن)</option>
+            </select>
+
             <select id="catalog-area-filter" class="form-select" style="width: auto; font-size: 0.85rem;" onchange="onCatalogAreaChanged()">
               <option value="">📐 جميع المساحات</option>
               <optgroup label="الحي الثالث (R3)">

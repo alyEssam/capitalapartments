@@ -105,6 +105,7 @@ let state = {
   catalogBuilding: '',
   catalogFloor: '',
   catalogRooms: '',
+  catalogAspect: '',
   catalogStatus: 'all',
   catalogArea: '',
   catalogQuery: '',
@@ -1396,6 +1397,13 @@ function onCatalogRoomsChanged() {
   renderCatalog();
 }
 
+function onCatalogAspectChanged() {
+  const el = document.getElementById("catalog-aspect-filter");
+  state.catalogAspect = el ? el.value : '';
+  state.catalogPage = 1;
+  renderCatalog();
+}
+
 function onCatalogStatusFilterChanged() {
   state.catalogStatus = document.getElementById("catalog-status-filter").value;
   state.catalogPage = 1;
@@ -1422,6 +1430,7 @@ function renderCatalog() {
   if (!grid) return;
 
   const roomsEl = document.getElementById("catalog-rooms-filter");
+  const aspectEl = document.getElementById("catalog-aspect-filter");
   if (roomsEl) {
     if (state.catalogDistrict === 'R5') {
       roomsEl.style.display = '';
@@ -1430,6 +1439,17 @@ function renderCatalog() {
       if (state.catalogRooms) {
         state.catalogRooms = '';
         roomsEl.value = '';
+      }
+    }
+  }
+  if (aspectEl) {
+    if (state.catalogDistrict === 'R5') {
+      aspectEl.style.display = '';
+    } else {
+      aspectEl.style.display = 'none';
+      if (state.catalogAspect) {
+        state.catalogAspect = '';
+        aspectEl.value = '';
       }
     }
   }
@@ -1457,6 +1477,11 @@ function renderCatalog() {
     if (state.catalogRooms) {
       const specs = typeof getR5UnitSpecs === 'function' ? getR5UnitSpecs(a) : null;
       if (!specs || String(specs.bedrooms) !== state.catalogRooms) return false;
+    }
+
+    if (state.catalogAspect) {
+      const specs = typeof getR5UnitSpecs === 'function' ? getR5UnitSpecs(a) : null;
+      if (!specs || specs.aspect !== state.catalogAspect) return false;
     }
 
     if (state.catalogStatus !== 'all') {
