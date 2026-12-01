@@ -83,6 +83,9 @@ function onNotesInput() {
     if (nid && nid.length === 14) {
       loadSmartRecommendations(nid);
     }
+    if (typeof autoSavePreferences === 'function') {
+      autoSavePreferences();
+    }
   }, 400);
 }
 
