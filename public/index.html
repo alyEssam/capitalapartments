@@ -540,6 +540,17 @@
               <option value="خلفي">خلفي (على الجاردن)</option>
             </select>
 
+            <select id="catalog-price-filter" class="form-select" style="width: auto; font-size: 0.85rem;" onchange="onCatalogPriceChanged()">
+              <option value="">💰 السعر الإجمالي (الكل)</option>
+              <option value="0-2500000">أقل من 2,500,000 ج.م</option>
+              <option value="2500000-3000000">من 2,500,000 إلى 3,000,000 ج.م</option>
+              <option value="3000000-3500000">من 3,000,000 إلى 3,500,000 ج.م</option>
+              <option value="3500000-4000000">من 3,500,000 إلى 4,000,000 ج.م</option>
+              <option value="4000000-4500000">من 4,000,000 إلى 4,500,000 ج.م</option>
+              <option value="4500000-5000000">من 4,500,000 إلى 5,000,000 ج.م</option>
+              <option value="5000000-5500000">من 5,000,000 إلى 5,500,000 ج.م</option>
+            </select>
+
             <select id="catalog-area-filter" class="form-select" style="width: auto; font-size: 0.85rem;" onchange="onCatalogAreaChanged()">
               <option value="">📐 جميع المساحات</option>
               <optgroup label="الحي الثالث (R3)">

@@ -106,6 +106,7 @@ let state = {
   catalogFloor: '',
   catalogRooms: '',
   catalogAspect: '',
+  catalogPrice: '',
   catalogStatus: 'all',
   catalogArea: '',
   catalogQuery: '',
@@ -1404,6 +1405,13 @@ function onCatalogAspectChanged() {
   renderCatalog();
 }
 
+function onCatalogPriceChanged() {
+  const el = document.getElementById("catalog-price-filter");
+  state.catalogPrice = el ? el.value : '';
+  state.catalogPage = 1;
+  renderCatalog();
+}
+
 function onCatalogStatusFilterChanged() {
   state.catalogStatus = document.getElementById("catalog-status-filter").value;
   state.catalogPage = 1;
@@ -1482,6 +1490,12 @@ function renderCatalog() {
     if (state.catalogAspect) {
       const specs = typeof getR5UnitSpecs === 'function' ? getR5UnitSpecs(a) : null;
       if (!specs || specs.aspect !== state.catalogAspect) return false;
+    }
+
+    if (state.catalogPrice) {
+      const [minP, maxP] = state.catalogPrice.split('-').map(Number);
+      const p = Number(a.total_price) || 0;
+      if (p < minP || p > maxP) return false;
     }
 
     if (state.catalogStatus !== 'all') {
