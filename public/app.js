@@ -906,7 +906,7 @@ function filterPickerApts() {
 }
 
 function addPreference(aptId) {
-  if (!state.user || !state.user.national_id) {
+  if (!state.currentUser || !state.currentUser.national_id) {
     showToast("يرجى تسجيل بياناتك وشقتك أولاً لتتمكن من إضافة وحفظ الرغبات تلقائياً ⚠️", "warning");
     if (typeof switchTab === 'function') switchTab('tab-register');
     return false;
@@ -972,21 +972,22 @@ function movePreference(index, direction) {
 
 let _autoSaveTimer = null;
 function autoSavePreferences() {
-  if (!state.user || !state.user.national_id) return;
+  if (!state.currentUser || !state.currentUser.national_id) return;
   clearTimeout(_autoSaveTimer);
   _autoSaveTimer = setTimeout(async () => {
     try {
+      const u = state.currentUser;
       const payload = {
-        fullName: state.user.full_name,
-        nationalId: state.user.national_id,
-        phone: state.user.phone,
-        workplace: state.user.workplace || '',
-        employeeCode: state.user.employee_code || '',
-        swapStatus: state.swapStatus || state.user.swap_status || 'WANTS_SWAP',
-        originalApartmentId: state.selectedAptId || state.user.original_apartment_id,
+        fullName: u.full_name,
+        nationalId: u.national_id,
+        phone: u.phone,
+        workplace: u.workplace || '',
+        employeeCode: u.employee_code || '',
+        swapStatus: state.swapStatus || u.swap_status || 'WANTS_SWAP',
+        originalApartmentId: state.selectedAptId || u.original_apartment_id,
         preferences: state.preferences.map(p => Number(p.id || p.apartment_id)),
-        desiredNotes: document.getElementById('reg-desired-notes')?.value || state.user.desired_notes || '',
-        undesiredNotes: document.getElementById('reg-undesired-notes')?.value || state.user.undesired_notes || ''
+        desiredNotes: document.getElementById('reg-desired-notes')?.value || u.desired_notes || '',
+        undesiredNotes: document.getElementById('reg-undesired-notes')?.value || u.undesired_notes || ''
       };
       await fetch('/api/register', {
         method: 'POST',
