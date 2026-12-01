@@ -991,8 +991,8 @@ function autoSavePreferences() {
         swapStatus: state.swapStatus || u.swap_status || 'WANTS_SWAP',
         originalApartmentId: state.selectedAptId || u.original_apartment_id,
         preferences: state.preferences.map(p => Number(p.id || p.apartment_id)),
-        desiredNotes: desEl ? desEl.value : (u.swap_desired_notes || ''),
-        undesiredNotes: undesEl ? undesEl.value : (u.swap_undesired_notes || '')
+        swapDesiredNotes: desEl ? desEl.value.trim() : (u.swap_desired_notes || ''),
+        swapUndesiredNotes: undesEl ? undesEl.value.trim() : (u.swap_undesired_notes || '')
       };
       const res = await fetch('/api/register', {
         method: 'POST',
