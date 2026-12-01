@@ -127,6 +127,29 @@ const server = http.createServer(async (req, res) => {
     // 2. Global stats
     if (pathname === "/api/stats" && method === "GET") {
       const stats = db.getStats();
+      const distRows = db.db.prepare(`
+        SELECT a.district,
+               COUNT(DISTINCT u.id) AS total,
+               COUNT(DISTINCT CASE WHEN u.swap_status = 'WANTS_SWAP' THEN u.id END) AS wants_swap,
+               COUNT(DISTINCT CASE WHEN u.swap_status = 'KEPT_ORIGINAL' THEN u.id END) AS kept
+        FROM users u
+        JOIN apartments a ON a.original_owner_id = u.id
+        GROUP BY a.district
+      `).all();
+      const byDistrict = {
+        R3: { total: 0, wantsSwap: 0, kept: 0 },
+        R5: { total: 0, wantsSwap: 0, kept: 0 }
+      };
+      for (const r of distRows) {
+        if (r.district === 'R3' || r.district === 'R5') {
+          byDistrict[r.district] = {
+            total: r.total || 0,
+            wantsSwap: r.wants_swap || 0,
+            kept: r.kept || 0
+          };
+        }
+      }
+      stats.byDistrict = byDistrict;
       const settings = db.getAllSettings();
       delete settings.admin_pin; // Protect admin PIN from public API
       return sendJson(res, 200, { success: true, stats, settings });

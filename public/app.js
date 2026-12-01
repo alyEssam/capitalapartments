@@ -410,6 +410,13 @@ async function loadStats() {
 
       setKpi("pub-kpi-total-apts", s.totalApts.toLocaleString('ar-EG'));
       setKpi("pub-kpi-total-users", s.totalUsers.toLocaleString('ar-EG'));
+      if (s.byDistrict) {
+        const r3 = s.byDistrict.R3 || { total: 0, wantsSwap: 0, kept: 0 };
+        const r5 = s.byDistrict.R5 || { total: 0, wantsSwap: 0, kept: 0 };
+        setKpi("pub-kpi-total-users-dist", `R3: ${r3.total.toLocaleString('ar-EG')} | R5: ${r5.total.toLocaleString('ar-EG')}`);
+        setKpi("pub-kpi-wants-swap-dist", `R3: ${r3.wantsSwap.toLocaleString('ar-EG')} | R5: ${r5.wantsSwap.toLocaleString('ar-EG')}`);
+        setKpi("pub-kpi-keeping-apt-dist", `R3: ${r3.kept.toLocaleString('ar-EG')} | R5: ${r5.kept.toLocaleString('ar-EG')}`);
+      }
       setKpi("pub-kpi-wants-swap", s.wantingSwap.toLocaleString('ar-EG'));
       setKpi("pub-kpi-agreed-direct", (s.agreedDirect || 0).toLocaleString('ar-EG'));
       setKpi("pub-kpi-keeping-apt", s.keepingApt.toLocaleString('ar-EG'));
