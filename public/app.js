@@ -5690,8 +5690,29 @@ function renderInstallmentsModalBody(apt, extraDownPayment) {
   }
 }
 
+function selectInstPlan(years) {
+  window.currentInstPlanYears = Number(years);
+  recalcInstallmentsModal();
+}
+
 function buildInstallmentsResultsHtml(apt, calc, fmt) {
+  const selectedYears = window.currentInstPlanYears !== undefined ? window.currentInstPlanYears : 7;
+  const selectedPlan = calc.plans.find(p => Number(p.years) === Number(selectedYears)) || calc.plans[0];
+
+  const planButtonsHtml = calc.plans.map(p => {
+    const active = Number(p.years) === Number(selectedPlan.years);
+    const style = active
+      ? 'background: #047857; color: #fff; border: 1.5px solid #047857; font-weight: 800;'
+      : 'background: #fff; color: #334155; border: 1.5px solid #cbd5e1; font-weight: 700;';
+    return `<button type="button" onclick="selectInstPlan(${p.years})" style="${style} padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 0.8rem;">${p.label}</button>`;
+  }).join('');
+
   return `
+    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0.65rem 0.9rem; margin-bottom: 0.85rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
+      <span style="font-weight: 800; color: #0f172a; font-size: 0.84rem;">⏱️ اختر مدة التقسيط لحساب التأمين والإجماليات:</span>
+      <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;">${planButtonsHtml}</div>
+    </div>
+
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; margin-bottom: 1rem;">
       <div style="background: white; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 0.85rem;">
         <div style="font-size: 0.78rem; color: #64748b; font-weight: 700;">إجمالي ثمن الوحدة</div>
@@ -5700,9 +5721,9 @@ function buildInstallmentsResultsHtml(apt, calc, fmt) {
       </div>
 
       <div style="background: linear-gradient(135deg, #ecfdf5, #d1fae5); border: 1.5px solid #10b981; border-radius: 10px; padding: 0.85rem;">
-        <div style="font-size: 0.78rem; color: #065f46; font-weight: 800;">المتبقي للاستكمال (قبل التأمين)</div>
-        <div style="font-size: 1.3rem; font-weight: 900; color: #047857; margin-top: 2px;">${fmt(calc.completionBeforeIns)} ج.م</div>
-        <div style="font-size: 0.73rem; color: #065f46; margin-top: 2px;">بعد خصم 500,000 ج.م جدية حجز${calc.extraDownPayment > 0 ? ` + ${fmt(calc.extraDownPayment)} زيادة` : ''}</div>
+        <div style="font-size: 0.78rem; color: #065f46; font-weight: 800;">المتبقي للاستكمال (شامل التأمين - ${selectedPlan.label})</div>
+        <div style="font-size: 1.3rem; font-weight: 900; color: #047857; margin-top: 2px;">${fmt(selectedPlan.completionWithIns)} ج.م</div>
+        <div style="font-size: 0.72rem; color: #065f46; margin-top: 2px;">قبل التأمين: ${fmt(calc.completionBeforeIns)} + وثيقة التأمين: ${fmt(selectedPlan.insurance)} ج.م</div>
       </div>
 
       <div style="background: #eff6ff; border: 1.5px solid #93c5fd; border-radius: 10px; padding: 0.85rem;">
