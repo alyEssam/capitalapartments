@@ -1364,6 +1364,20 @@ function changeCatalogPage(delta) {
 function renderCatalog() {
   const grid = document.getElementById("catalog-grid");
   if (!grid) return;
+
+  const roomsEl = document.getElementById("catalog-rooms-filter");
+  if (roomsEl) {
+    if (state.catalogDistrict === 'R5') {
+      roomsEl.style.display = '';
+    } else {
+      roomsEl.style.display = 'none';
+      if (state.catalogRooms) {
+        state.catalogRooms = '';
+        roomsEl.value = '';
+      }
+    }
+  }
+
   const query = state.catalogQuery;
 
   const selectedPrefIds = new Set((state.preferences || []).map(p => Number(p.id || p.apartment_id)));
