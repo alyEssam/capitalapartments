@@ -1782,7 +1782,7 @@ function renderCatalog() {
             <button class="btn btn-outline btn-sm" onclick="addPreferenceFromCatalog(${apt.id})">➕ إضافة للرغبات</button>
           ` : `
             <span style="font-size: 0.74rem; color: #64748b; background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-weight: 600;">
-              ${!apt.owner_name ? '⚪ غير مسجلة بالقرعة' : (apt.owner_swap_status === 'KEPT_ORIGINAL' ? '🛡️ محتفظ بها' : '🤝 تم التوافق الودي')}
+              ${!apt.owner_name ? (apt.in_lottery === false ? '⚪ غير مسجلة بالقرعة' : '⏳ لم يسجل صاحب الوحدة بياناته بعد') : (apt.owner_swap_status === 'KEPT_ORIGINAL' ? '🛡️ محتفظ بها' : '🤝 تم التوافق الودي')}
             </span>
           `))}
         </div>

@@ -121,6 +121,27 @@ const server = http.createServer(async (req, res) => {
 
     if (pathname === "/api/apartments" && method === "GET") {
       const apts = db.getAllApartments();
+      try {
+        const lotteryPath = path.join(__dirname, "data", "lottery_results.json");
+        if (fs.existsSync(lotteryPath)) {
+          if (!global._lotteryKeysSet) {
+            const raw = JSON.parse(fs.readFileSync(lotteryPath, "utf8"));
+            const propSet = new Set();
+            const unitSet = new Set();
+            for (const item of raw) {
+              if (item.national_property_id) propSet.add(String(item.national_property_id).trim());
+              unitSet.add(`${item.district}|${item.neighborhood}|${item.building}|${item.unit}`.toUpperCase());
+            }
+            global._lotteryKeysSet = { propSet, unitSet };
+          }
+          const { propSet, unitSet } = global._lotteryKeysSet;
+          for (const a of apts) {
+            const pKey = String(a.national_property_id || "").trim();
+            const uKey = `${a.district}|${a.neighborhood}|${a.building}|${a.unit_number}`.toUpperCase();
+            a.in_lottery = propSet.has(pKey) || unitSet.has(uKey);
+          }
+        }
+      } catch (e) {}
       return sendJson(res, 200, { success: true, apartments: apts });
     }
 
