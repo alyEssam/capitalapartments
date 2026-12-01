@@ -1017,7 +1017,8 @@ function clearAllPreferences() {
   if (state.smartRecommendations) {
     renderSmartRecommendationsGrid(state.smartRecommendations);
   }
-  showToast("تم مسح كافة الرغبات", "info");
+  autoSavePreferences();
+  showToast("تم مسح كافة الرغبات وحفظ التعديل تلقائياً", "info");
 }
 
 function renderPreferencesList() {
