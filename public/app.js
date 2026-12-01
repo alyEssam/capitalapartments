@@ -906,6 +906,11 @@ function filterPickerApts() {
 }
 
 function addPreference(aptId) {
+  if (!state.user || !state.user.national_id) {
+    showToast("يرجى تسجيل بياناتك وشقتك أولاً لتتمكن من إضافة وحفظ الرغبات تلقائياً ⚠️", "warning");
+    if (typeof switchTab === 'function') switchTab('tab-register');
+    return false;
+  }
   if (state.preferences.length >= 20) {
     showToast("أنت وصلت للحد الأقصى لإدخال الرغبات (20 رغبة)، برجاء حذف رغبة أو أكثر لإدخال رغبات جديدة ⚠️", "warning");
     return false;
@@ -935,10 +940,11 @@ function addPreference(aptId) {
   }
 
   if (state.preferences.length === 20) {
-    showToast("وصلت للحد الأقصى المسموح به (20 رغبة) بنجاح 🎯", "info");
+    showToast("وصلت للحد الأقصى المسموح به (20 رغبة) بنجاح وتم الحفظ تلقائياً 🎯", "info");
   } else {
-    showToast(`تمت إضافة الشقة لرغباتك (${state.preferences.length} / 20) ⭐`, "success");
+    showToast(`تمت إضافة الشقة وحفظها تلقائياً (${state.preferences.length} / 20) ⭐`, "success");
   }
+  autoSavePreferences();
   return true;
 }
 
@@ -950,7 +956,8 @@ function removePreference(index) {
   if (state.smartRecommendations) {
     renderSmartRecommendationsGrid(state.smartRecommendations);
   }
-  showToast("تم حذف الشقة وعادت للظهور بالكتالوج والترشيحات ↩️", "info");
+  autoSavePreferences();
+  showToast("تم حذف الشقة وحفظ التعديل تلقائياً ↩️", "info");
 }
 
 function movePreference(index, direction) {
@@ -960,6 +967,36 @@ function movePreference(index, direction) {
   state.preferences[index] = state.preferences[targetIndex];
   state.preferences[targetIndex] = temp;
   renderPreferencesList();
+  autoSavePreferences();
+}
+
+let _autoSaveTimer = null;
+function autoSavePreferences() {
+  if (!state.user || !state.user.national_id) return;
+  clearTimeout(_autoSaveTimer);
+  _autoSaveTimer = setTimeout(async () => {
+    try {
+      const payload = {
+        fullName: state.user.full_name,
+        nationalId: state.user.national_id,
+        phone: state.user.phone,
+        workplace: state.user.workplace || '',
+        employeeCode: state.user.employee_code || '',
+        swapStatus: state.swapStatus || state.user.swap_status || 'WANTS_SWAP',
+        originalApartmentId: state.selectedAptId || state.user.original_apartment_id,
+        preferences: state.preferences.map(p => Number(p.id || p.apartment_id)),
+        desiredNotes: document.getElementById('reg-desired-notes')?.value || state.user.desired_notes || '',
+        undesiredNotes: document.getElementById('reg-undesired-notes')?.value || state.user.undesired_notes || ''
+      };
+      await fetch('/api/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+    } catch (e) {
+      console.error('Auto-save preferences failed:', e);
+    }
+  }, 250);
 }
 
 function clearAllPreferences() {
