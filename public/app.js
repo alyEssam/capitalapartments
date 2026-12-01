@@ -980,6 +980,8 @@ function autoSavePreferences() {
   _autoSaveTimer = setTimeout(async () => {
     try {
       const u = state.currentUser;
+      const desEl = document.getElementById('reg-desired-notes');
+      const undesEl = document.getElementById('reg-undesired-notes');
       const payload = {
         fullName: u.full_name,
         nationalId: u.national_id,
@@ -989,14 +991,18 @@ function autoSavePreferences() {
         swapStatus: state.swapStatus || u.swap_status || 'WANTS_SWAP',
         originalApartmentId: state.selectedAptId || u.original_apartment_id,
         preferences: state.preferences.map(p => Number(p.id || p.apartment_id)),
-        desiredNotes: document.getElementById('reg-desired-notes')?.value || u.desired_notes || '',
-        undesiredNotes: document.getElementById('reg-undesired-notes')?.value || u.undesired_notes || ''
+        desiredNotes: desEl ? desEl.value : (u.swap_desired_notes || ''),
+        undesiredNotes: undesEl ? undesEl.value : (u.swap_undesired_notes || '')
       };
-      await fetch('/api/register', {
+      const res = await fetch('/api/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
+      const data = await res.json();
+      if (data && data.success && data.user) {
+        state.currentUser = data.user;
+      }
     } catch (e) {
       console.error('Auto-save preferences failed:', e);
     }
