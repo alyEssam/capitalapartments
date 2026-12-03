@@ -213,6 +213,14 @@
       return;
     }
 
+    // 1b. If user asks about a specific apartment's price/installments without specifying unit details
+    const asksPriceOrInst = q.includes('سعر') || q.includes('قسط') || q.includes('اقساط') || q.includes('أقساط') || q.includes('استكمال');
+    const hasFilterKeywords = q.includes('أقل من') || q.includes('اقل من') || q.includes('تحت') || q.includes('رغباتي') || q.includes('مناسب') || q.includes('متاح') || q.includes('متكرر') || q.includes('أرضي') || q.includes('ارضي');
+    if (asksPriceOrInst && !hasFilterKeywords) {
+      appendMsg('من فضلك اكتب مواصفات/رقم الشقة اللي عايز تعرف سعرها وأقساطها (مثلاً: <strong>CL32 B02 F-10</strong> أو <strong>R3 D7 62 F-05</strong>)، وهجيب لك السعر الإجمالي وتفاصيل الاستكمال والأقساط فوراً.', false);
+      return;
+    }
+
     // 2. Filter apartments by natural language + user preferences
     let results = apts.slice();
     const wantsMyPrefs = q.includes('رغباتي') || q.includes('مناسب') || q.includes('امكانيات') || q.includes('إمكانيات');
