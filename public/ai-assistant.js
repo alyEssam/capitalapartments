@@ -169,10 +169,43 @@
     const apts = (typeof state !== 'undefined' && state.apartments) ? state.apartments : [];
     const fmt = n => Math.round(Number(n) || 0).toLocaleString('ar-EG');
 
-    // 1. Specific apartment inquiry (installments / owner / specs)
-    const specificApt = findSpecificApt(rawQ);
+    // 1. Specific apartment inquiry (installments / owner / specs / similar area / similar price)
+    const specificApt = findSpecificApt(rawQ) || (
+      (q.includes('تكافئ') || q.includes('نفس المساح') || q.includes('قدها') || q.includes('نفس السعر') || q.includes('رينج السعر') || q.includes('رسم') || q.includes('هندسي') || q.includes('حمام') || q.includes('غرف')) && window._lastAiApt
+        ? window._lastAiApt
+        : null
+    );
     if (specificApt) {
+      window._lastAiApt = specificApt;
       const specs = typeof getR5UnitSpecs === 'function' ? getR5UnitSpecs(specificApt) : null;
+
+      // Similar area or similar price request for this apartment
+      if (q.includes('تكافئ') || q.includes('نفس المساح') || q.includes('قدها')) {
+        const sim = apts.filter(a => a.id !== specificApt.id && Math.abs(Number(a.area) - Number(specificApt.area)) <= 10);
+        sim.sort((a, b) => (b.owner_swap_status === 'WANTS_SWAP' ? 1 : 0) - (a.owner_swap_status === 'WANTS_SWAP' ? 1 : 0));
+        const top = sim.slice(0, 5);
+        let html = `شقق مكافئة في المساحة لـ <strong>${specificApt.neighborhood} ${specificApt.building} ${specificApt.unit_number}</strong> (${specificApt.area} م²):<br>`;
+        for (const a of top) {
+          const s = typeof getR5UnitSpecs === 'function' ? getR5UnitSpecs(a) : null;
+          html += `<div class="ai-apt-mini"><strong>${a.district} - ${a.neighborhood} - ${a.building} - ${a.unit_number}</strong> (${a.area} م²) | ${fmt(a.total_price)} ج.م ${s ? `| ${s.aspect}` : ''}<br><button class="ai-apt-mini-btn" onclick="openInstallmentsModal(${a.id})">💰 الأقساط</button></div>`;
+        }
+        appendMsg(top.length ? html : 'لم أجد شقق مكافئة في المساحة.', false);
+        return;
+      }
+
+      if (q.includes('نفس السعر') || q.includes('رينج السعر') || q.includes('في السعر')) {
+        const sim = apts.filter(a => a.id !== specificApt.id && Math.abs(Number(a.total_price) - Number(specificApt.total_price)) <= 150000);
+        sim.sort((a, b) => (b.owner_swap_status === 'WANTS_SWAP' ? 1 : 0) - (a.owner_swap_status === 'WANTS_SWAP' ? 1 : 0));
+        const top = sim.slice(0, 5);
+        let html = `شقق في نفس رينج سعر <strong>${specificApt.neighborhood} ${specificApt.building} ${specificApt.unit_number}</strong> (${fmt(specificApt.total_price)} ج.م):<br>`;
+        for (const a of top) {
+          const s = typeof getR5UnitSpecs === 'function' ? getR5UnitSpecs(a) : null;
+          html += `<div class="ai-apt-mini"><strong>${a.district} - ${a.neighborhood} - ${a.building} - ${a.unit_number}</strong> (${a.area} م²) | ${fmt(a.total_price)} ج.م ${s ? `| ${s.aspect}` : ''}<br><button class="ai-apt-mini-btn" onclick="openInstallmentsModal(${a.id})">💰 الأقساط</button></div>`;
+        }
+        appendMsg(top.length ? html : 'لم أجد شقق في نفس رينج السعر.', false);
+        return;
+      }
+
       const isInst = q.includes('قسط') || q.includes('اقساط') || q.includes('أقساط') || q.includes('سعر') || q.includes('استكمال') || q.includes('مقدم');
       const isOwner = q.includes('صاحب') || q.includes('مالك') || q.includes('رقم') || q.includes('تليفون') || q.includes('اسم') || q.includes('قرعة');
 
@@ -180,7 +213,8 @@
       html += `📐 المساحة: ${specificApt.area} م² | ${specificApt.floor_label || 'الدور ' + specificApt.floor}<br>`;
       html += `💰 إجمالي السعر: <strong>${fmt(specificApt.total_price)} ج.م</strong><br>`;
       if (specs) {
-        html += `🧭 الاتجاه: <strong>${specs.aspectLabel}</strong> | ${specs.compass} | ${specs.bedrooms} غرف<br>`;
+        html += `🧭 الاتجاه: <strong>${specs.aspectLabel}</strong> | ${specs.compass}<br>`;
+        html += `🛏️ الغرف: <strong>${specs.bedrooms} غرف</strong> | 🚿 الحمامات: <strong>${specs.bathrooms} حمام</strong><br>`;
       }
 
       if (isInst && typeof calculateUnitInstallments === 'function') {
@@ -209,15 +243,18 @@
       }
 
       html += `<button class="ai-apt-mini-btn" onclick="openInstallmentsModal(${specificApt.id})">💰 تفاصيل الأقساط</button>`;
+      if (typeof openFloorPlanModal === 'function') {
+        html += `<button class="ai-apt-mini-btn" style="background:#0f766e;" onclick="openFloorPlanModal(${specificApt.id})">📐 الرسم الهندسي</button>`;
+      }
       appendMsg(html, false);
       return;
     }
 
-    // 1b. If user asks about a specific apartment's price/installments without specifying unit details
-    const asksPriceOrInst = q.includes('سعر') || q.includes('قسط') || q.includes('اقساط') || q.includes('أقساط') || q.includes('استكمال');
-    const hasFilterKeywords = q.includes('أقل من') || q.includes('اقل من') || q.includes('تحت') || q.includes('رغباتي') || q.includes('مناسب') || q.includes('متاح') || q.includes('متكرر') || q.includes('أرضي') || q.includes('ارضي');
-    if (asksPriceOrInst && !hasFilterKeywords) {
-      appendMsg('من فضلك اكتب مواصفات/رقم الشقة اللي عايز تعرف سعرها وأقساطها (مثلاً: <strong>CL32 B02 F-10</strong> أو <strong>R3 D7 62 F-05</strong>)، وهجيب لك السعر الإجمالي وتفاصيل الاستكمال والأقساط فوراً.', false);
+    // 1b. If user asks about a specific apartment's price/rooms/bathrooms/plan without specifying unit details
+    const asksUnitDetail = q.includes('سعر') || q.includes('قسط') || q.includes('اقساط') || q.includes('أقساط') || q.includes('استكمال') || q.includes('حمام') || q.includes('غرف') || q.includes('رسم') || q.includes('هندسي') || q.includes('تكافئ') || q.includes('نفس المساح');
+    const hasFilterKeywords = q.includes('أقل من') || q.includes('اقل من') || q.includes('تحت') || q.includes('رغباتي') || q.includes('مناسب') || q.includes('متاح') || q.includes('متكرر') || q.includes('أرضي') || q.includes('ارضي') || q.includes('r5') || q.includes('r3');
+    if (asksUnitDetail && !hasFilterKeywords) {
+      appendMsg('من فضلك اكتب مواصفات/رقم الشقة اللي بتسأل عنها (مثلاً: <strong>CL32 B02 F-10</strong> أو <strong>R3 D7 62 F-05</strong>)، وهجيب لك السعر والغرف والحمامات والرسم الهندسي والشقق المكافئة فوراً.', false);
       return;
     }
 
