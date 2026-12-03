@@ -80,7 +80,7 @@
   fab.id = 'ai-fab-btn';
   fab.type = 'button';
   fab.innerHTML = '<span>🤖</span><span>المساعد الذكي للشقق</span>';
-  fab.onclick = toggleAiChat;
+  fab.onclick = function () { if (window.toggleAiChat) window.toggleAiChat(); };
   document.body.appendChild(fab);
 
   const panel = document.createElement('div');
