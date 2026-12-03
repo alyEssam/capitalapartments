@@ -139,7 +139,7 @@
   }
 
   function findSpecificApt(q) {
-    const apts = (window.state && state.apartments) || [];
+    const apts = (typeof state !== 'undefined' && state.apartments) ? state.apartments : [];
     const upper = normDigits(q).toUpperCase();
     const clMatch = upper.match(/CL\s*(\d+)/);
     const bldMatch = upper.match(/B\s*0?(\d+)/) || upper.match(/مبنى\s*(\d+)/) || upper.match(/عمارة\s*(\d+)/);
@@ -166,7 +166,7 @@
     appendMsg(rawQ, true);
 
     const q = normDigits(rawQ).toLowerCase();
-    const apts = (window.state && state.apartments) || [];
+    const apts = (typeof state !== 'undefined' && state.apartments) ? state.apartments : [];
     const fmt = n => Math.round(Number(n) || 0).toLocaleString('ar-EG');
 
     // 1. Specific apartment inquiry (installments / owner / specs)
